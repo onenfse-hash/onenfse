@@ -1,0 +1,35 @@
+# Dependencies
+node_modules/
+
+# Next.js
+.next/
+out/
+build/
+
+# Env & secrets
+.env
+.env.local
+.env*.local
+
+# Certificados digitais - NUNCA versionar
+*.p12
+*.pfx
+*.pem
+*.key
+
+# Supabase local
+.supabase/
+
+# Logs
+*.log
+npm-debug.log*
+
+# OS/editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# TypeScript
+*.tsbuildinfo
+next-env.d.ts
