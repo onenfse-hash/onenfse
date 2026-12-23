@@ -1,4 +1,6 @@
 import type {
+  FinalidadeNFSe,
+  IndicadorDestinatario,
   IndicadorTotalTributos,
   OpcaoSimplesNacional,
   RegimeApuracaoSimplesNacional,
@@ -103,9 +105,13 @@ export interface InfDPS {
   readonly nDPS: string;
   readonly dCompet: Date;
   readonly tpEmit: TipoEmitenteDps;
+  /** Leiaute 1.02 (NT 009) - obrigatório em infDPS, antes de cLocEmi. */
+  readonly finNFSe: FinalidadeNFSe;
   readonly cLocEmi: string;
   readonly prest: InfoPrestador;
   readonly toma?: InfoPessoa;
+  /** Leiaute 1.02 (NT 009) - obrigatório em infDPS, entre toma e serv. */
+  readonly indDest: IndicadorDestinatario;
   readonly serv: Serv;
   readonly valores: InfoValores;
 }

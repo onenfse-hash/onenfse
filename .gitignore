@@ -33,3 +33,7 @@ Thumbs.db
 # TypeScript
 *.tsbuildinfo
 next-env.d.ts
+
+# Saida de compilacao avulsa dos scripts de teste (npx tsc --outDir)
+.teste-out/
+.smoke-out/

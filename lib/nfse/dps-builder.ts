@@ -1,11 +1,30 @@
 import { buildDpsId } from "./dps-id";
-import { TipoAmbienteDps, TipoEmitenteDps } from "./enums";
+import { FinalidadeNFSe, IndicadorDestinatario, TipoAmbienteDps, TipoEmitenteDps } from "./enums";
 import { montarRegTrib, montarTributacao, type DadosTributacaoInput, type RegimeTributario } from "./regras-fiscais";
 import type { DPS, IdentificadorPessoa, InfoPessoa, InfoPrestador, VDescCondIncond } from "./types";
 
+/**
+ * Valor de `DPS/@versao` (TVerNFSe). CONFIRMADO empiricamente em 2026-12-22:
+ * a Produção Restrita (homologação) rejeita "1.01" com E1235 ("Falha no
+ * esquema XML do DF-e... Pattern constraint failed") - ela já migrou para o
+ * leiaute 1.02 da NT SE/CGNFS-e 009 (XSD de 2026-12-08). Produção (ambiente
+ * real) aparentemente ainda está em 1.01 nesta mesma data - mas isso é uma
+ * transição ativa do governo, então RE-VERIFIQUE antes de emitir em
+ * produção (pode já ter mudado quando você ler isto).
+ */
+function versaoDpsPara(ambiente: "homologacao" | "producao"): string {
+  return ambiente === "homologacao" ? "1.02" : "1.01";
+}
+
 export interface PrestadorInput {
   readonly cnpj: string;
-  readonly inscricaoMunicipal: string;
+  /**
+   * CONFIRMADO empiricamente em 2026-12-22 (E0120): opcional de propósito -
+   * municípios sem complemento cadastral registrado no CNC NFS-e nacional
+   * REJEITAM a DPS se IM vier preenchido. Não dá pra inferir isso aqui; quem
+   * chama precisa saber se o município do prestador exige ou proíbe o envio.
+   */
+  readonly inscricaoMunicipal?: string;
   readonly razaoSocial: string;
   readonly codigoMunicipio: string;
   readonly regime: RegimeTributario;
@@ -49,10 +68,14 @@ export function buildDps(params: BuildDpsParams): DPS {
     nDPS: params.numeroDps,
   });
 
+  // CONFIRMADO empiricamente em 2026-12-22 (E0121): xNome do prestador NÃO
+  // pode ser enviado quando tpEmit=Prestador (emissão própria, único caso
+  // que montamos hoje - o sistema já identifica o prestador pelo CNPJ).
+  // Se algum dia suportarmos emissão por Tomador/Intermediário (tpEmit
+  // diferente), xNome provavelmente passa a ser exigido - reavaliar então.
   const prest: InfoPrestador = {
     identificador: { CNPJ: cnpjPrestador },
-    IM: params.prestador.inscricaoMunicipal,
-    xNome: params.prestador.razaoSocial,
+    ...(params.prestador.inscricaoMunicipal ? { IM: params.prestador.inscricaoMunicipal } : {}),
     regTrib: montarRegTrib(params.prestador.regime),
   };
 
@@ -69,7 +92,7 @@ export function buildDps(params: BuildDpsParams): DPS {
     : undefined;
 
   return {
-    versao: "1.01",
+    versao: versaoDpsPara(params.ambiente),
     infDPS: {
       Id: id,
       tpAmb: params.ambiente === "producao" ? TipoAmbienteDps.Producao : TipoAmbienteDps.Homologacao,
@@ -79,9 +102,14 @@ export function buildDps(params: BuildDpsParams): DPS {
       nDPS: params.numeroDps,
       dCompet: params.dataCompetencia,
       tpEmit: TipoEmitenteDps.Prestador,
+      finNFSe: FinalidadeNFSe.Regular,
       cLocEmi: params.prestador.codigoMunicipio,
       prest,
       ...(toma ? { toma } : {}),
+      // TODO: quando não houver tomador, revisar se TomadorEhDestinatario
+      // ainda é o valor certo, ou se precisa de "dest" próprio (Reforma
+      // Tributária) - não confirmado empiricamente ainda.
+      indDest: IndicadorDestinatario.TomadorEhDestinatario,
       serv: {
         cLocPrestacao: params.codigoMunicipioPrestacao ?? params.prestador.codigoMunicipio,
         cServ: {

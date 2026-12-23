@@ -39,9 +39,14 @@ export function parsePfx(pfx: Buffer, senha: string): A1Certificate & { validoAt
   };
 }
 
-// AES-256-GCM para armazenar o .pfx criptografado em repouso no Supabase.
-// A chave vem de CERT_ENCRYPTION_KEY (gerada com `openssl rand -base64 32`),
-// nunca da senha do certificado.
+// AES-256-GCM para armazenar em repouso no Supabase. A chave vem de
+// CERT_ENCRYPTION_KEY (gerada com `openssl rand -base64 32`), nunca da senha
+// do certificado.
+//
+// Guardamos keyPem+certPem (já extraídos do .pfx) em vez do .pfx bruto: a
+// senha do .pfx só é pedida UMA VEZ, no upload (`parsePfx` acima) - nas
+// emissões do dia a dia só precisamos do PEM descriptografado, sem pedir
+// senha de novo. É o que viabiliza a emissão em poucos cliques.
 export interface PfxCriptografado {
   readonly ciphertext: Buffer;
   readonly iv: Buffer;
@@ -56,15 +61,30 @@ function getEncryptionKey(): Buffer {
   return buf;
 }
 
-export function encryptPfx(pfx: Buffer): PfxCriptografado {
+function encryptBuffer(data: Buffer): PfxCriptografado {
   const iv = randomBytes(12);
   const cipher = createCipheriv("aes-256-gcm", getEncryptionKey(), iv);
-  const ciphertext = Buffer.concat([cipher.update(pfx), cipher.final()]);
+  const ciphertext = Buffer.concat([cipher.update(data), cipher.final()]);
   return { ciphertext, iv, authTag: cipher.getAuthTag() };
 }
 
-export function decryptPfx(data: PfxCriptografado): Buffer {
+function decryptBuffer(data: PfxCriptografado): Buffer {
   const decipher = createDecipheriv("aes-256-gcm", getEncryptionKey(), data.iv);
   decipher.setAuthTag(data.authTag);
   return Buffer.concat([decipher.update(data.ciphertext), decipher.final()]);
+}
+
+export interface CertificadoPem {
+  readonly keyPem: string;
+  readonly certPem: string;
+}
+
+/** Usar uma vez, no upload do .pfx (após `parsePfx`). */
+export function encryptCertificadoPem(pem: CertificadoPem): PfxCriptografado {
+  return encryptBuffer(Buffer.from(JSON.stringify(pem), "utf-8"));
+}
+
+/** Usar a cada emissão - não exige a senha do .pfx. */
+export function decryptCertificadoPem(data: PfxCriptografado): CertificadoPem {
+  return JSON.parse(decryptBuffer(data).toString("utf-8")) as CertificadoPem;
 }

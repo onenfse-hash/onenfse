@@ -1,8 +1,23 @@
-export default function HomePage() {
-  return (
-    <main className="flex min-h-screen flex-col items-center justify-center gap-4">
-      <h1 className="text-2xl font-semibold">Emissor NFS-e — One Act</h1>
-      <p className="text-neutral-500">Em construção.</p>
-    </main>
-  );
+import { redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+
+export default async function HomePage() {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) redirect("/login");
+
+  const { data: prestador } = await supabase
+    .from("prestadores")
+    .select("id, certificado_pem_criptografado")
+    .eq("user_id", user.id)
+    .maybeSingle();
+
+  if (!prestador || !prestador.certificado_pem_criptografado) {
+    redirect("/onboarding");
+  }
+
+  redirect("/emitir");
 }

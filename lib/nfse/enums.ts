@@ -13,6 +13,24 @@ export enum TipoEmitenteDps {
   Intermediario = "3",
 }
 
+// CONFIRMADO empiricamente em 2026-12-22 contra Produção Restrita: o leiaute
+// 1.02 (NT SE/CGNFS-e 009) exige <finNFSe> direto em infDPS, logo após
+// tpEmit/cMotivoEmisTI - não existia nesse nível no leiaute 1.01 (só havia
+// dentro do bloco opcional IBSCBS). Só o valor "Regular" está confirmado;
+// os demais (se existirem) precisam ser validados antes de usar.
+export enum FinalidadeNFSe {
+  Regular = "0",
+}
+
+// CONFIRMADO empiricamente em 2026-12-22: o leiaute 1.02 também exige
+// <indDest> direto em infDPS, entre toma e serv (antes só existia dentro do
+// bloco opcional IBSCBS, como TSRTCIndDest).
+export enum IndicadorDestinatario {
+  /** Tomador = adquirente = destinatário (caso comum). */
+  TomadorEhDestinatario = "0",
+  DestinatarioDistinto = "1",
+}
+
 export enum OpcaoSimplesNacional {
   NaoOptante = "1",
   Mei = "2",

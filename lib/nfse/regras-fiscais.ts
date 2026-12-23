@@ -1,10 +1,12 @@
 import {
+  IndicadorTotalTributos,
   OpcaoSimplesNacional,
+  RegimeApuracaoSimplesNacional,
   RegimeEspecialTributacao,
   TipoRetISSQN,
   TipoTribISSQN,
 } from "./enums";
-import type { InfoTributacao, RegTrib, TribFederal, TribTotal } from "./types";
+import type { InfoTributacao, RegTrib, TribFederal } from "./types";
 
 // Mapeamento regime -> RegTrib/InfoTributacao. Estrutura (quais campos
 // existem) está confirmada contra o Manual do Contribuinte; os VALORES de
@@ -20,10 +22,20 @@ export type RegimeTributario =
 export function montarRegTrib(regime: RegimeTributario): RegTrib {
   switch (regime) {
     case "simples_nacional_mei":
-      return { opSimpNac: OpcaoSimplesNacional.Mei, regEspTrib: RegimeEspecialTributacao.Nenhum };
+      // CONFIRMADO empiricamente em 2026-12-22 (E0166): regApTribSN é
+      // obrigatório para optantes do SN. Default = "Federal e Municipal pelo
+      // SN" (o caso mais comum - ISS recolhido via DAS unificado) - SÓ É
+      // CORRETO se o município do prestador tiver convênio com o SN para
+      // ISS. Roberto precisa confirmar por município antes de produção.
+      return {
+        opSimpNac: OpcaoSimplesNacional.Mei,
+        regApTribSN: RegimeApuracaoSimplesNacional.FederalEMunicipalPeloSN,
+        regEspTrib: RegimeEspecialTributacao.Nenhum,
+      };
     case "simples_nacional_me_epp":
       return {
         opSimpNac: OpcaoSimplesNacional.MeEpp,
+        regApTribSN: RegimeApuracaoSimplesNacional.FederalEMunicipalPeloSN,
         regEspTrib: RegimeEspecialTributacao.Nenhum,
       };
     case "autonomo":
@@ -46,12 +58,12 @@ export interface DadosTributacaoInput {
   /** Obrigatória fora do Simples Nacional. MEI nunca informa (ISS embutido no DAS-MEI). */
   readonly aliquotaIss?: number;
   /**
-   * Decisão fiscal explícita, não inferida: para Simples Nacional é o
-   * percentual total de tributos da faixa vigente (`pTotTribSN`); fora do
-   * Simples, cabe ao Roberto decidir a forma exigida pelo município/Lei da
-   * Transparência (`indTotTrib`, `pTotTrib` ou `vTotTrib`).
+   * Obrigatório para optantes do Simples Nacional (E0166/E0710) - percentual
+   * total de tributos da faixa vigente (DAS). Vem da configuração do
+   * prestador (atualizada conforme a receita bruta evolui), não inventado
+   * aqui. Ignorado fora do Simples.
    */
-  readonly totTrib: TribTotal;
+  readonly percentualTotalTributosSN?: number;
   readonly retencoesFederais?: TribFederal;
 }
 
@@ -62,15 +74,11 @@ const REGIMES_SIMPLES: readonly RegimeTributario[] = [
 
 export function montarTributacao(input: DadosTributacaoInput): InfoTributacao {
   const isSimples = REGIMES_SIMPLES.includes(input.regime);
-  const totTribUsaPercentualSN = "pTotTribSN" in input.totTrib;
 
-  if (isSimples && !totTribUsaPercentualSN) {
+  if (isSimples && input.percentualTotalTributosSN === undefined) {
     throw new Error(
-      "Prestador optante do Simples Nacional deve usar totTrib.pTotTribSN (percentual da faixa vigente).",
+      "Prestador optante do Simples Nacional precisa de percentualTotalTributosSN configurado (faixa vigente do DAS).",
     );
-  }
-  if (!isSimples && totTribUsaPercentualSN) {
-    throw new Error("totTrib.pTotTribSN só é válido para optantes do Simples Nacional.");
   }
   if (input.regime === "simples_nacional_mei" && input.aliquotaIss !== undefined) {
     throw new Error("MEI não deve informar alíquota de ISS (já embutida no DAS-MEI).");
@@ -88,6 +96,11 @@ export function montarTributacao(input: DadosTributacaoInput): InfoTributacao {
       ...(isSimples ? {} : { pAliq: input.aliquotaIss }),
     },
     ...(input.retencoesFederais ? { tribFed: input.retencoesFederais } : {}),
-    totTrib: input.totTrib,
+    // Fora do Simples: indTotTrib="Não" é um DEFAULT PROVISÓRIO (Lei da
+    // Transparência) - Roberto precisa confirmar a forma exigida antes de
+    // qualquer emissão real fora do Simples Nacional.
+    totTrib: isSimples
+      ? { pTotTribSN: input.percentualTotalTributosSN! }
+      : { indTotTrib: IndicadorTotalTributos.Nao },
   };
 }

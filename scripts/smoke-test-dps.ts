@@ -1,6 +1,5 @@
 import { buildDps } from "../lib/nfse/dps-builder";
 import { buildDpsXml } from "../lib/nfse/build-xml";
-import { IndicadorTotalTributos } from "../lib/nfse/enums";
 
 const dps = buildDps({
   prestador: {
@@ -22,7 +21,6 @@ const dps = buildDps({
     regime: "lucro_presumido",
     issRetidoPeloTomador: false,
     aliquotaIss: 5,
-    totTrib: { indTotTrib: IndicadorTotalTributos.Nao },
   },
   dataCompetencia: new Date("2026-12-01"),
   serie: "1",
