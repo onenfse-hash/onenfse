@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 
 interface Tomador {
@@ -92,7 +93,12 @@ export function EmitirForm({ tomadores, codigoServicoPadrao }: Props) {
       key="form"
       className="mx-auto flex min-h-screen max-w-md flex-col justify-center gap-5 px-4 py-8"
     >
-      <h1 className="text-xl font-semibold">Emitir NFS-e</h1>
+      <div className="flex items-center justify-between">
+        <h1 className="text-xl font-semibold">Emitir NFS-e</h1>
+        <Link href="/notas" className="text-sm text-blue-600">
+          Ver notas
+        </Link>
+      </div>
 
       <section className="flex flex-col gap-2">
         <h2 className="text-sm font-medium text-neutral-500">1. Tomador</h2>
