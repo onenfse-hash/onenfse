@@ -173,7 +173,10 @@ export async function POST(request: Request) {
       iv: pgByteaToBuffer(prestador.certificado_iv),
       authTag: pgByteaToBuffer(prestador.certificado_auth_tag),
     });
-  } catch {
+  } catch (err) {
+    // Log server-side (nunca vaza pro cliente) - essencial pra diagnosticar
+    // em produção, onde não dá pra inspecionar o processo diretamente.
+    console.error("Falha ao descriptografar certificado do prestador", prestador.id, err);
     return erro("Falha ao descriptografar o certificado do prestador.", 500);
   }
 
