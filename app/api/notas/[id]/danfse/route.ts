@@ -79,6 +79,8 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
     });
   } catch (err) {
     console.error("Falha ao gerar DANFSe", err);
-    return erro("Falha ao gerar o DANFSe.", 500);
+    // TODO(temporario): remover depois de confirmar a causa.
+    const detalhe = err instanceof Error ? `${err.message} | ${err.stack?.slice(0, 500)}` : String(err);
+    return erro(`Falha ao gerar o DANFSe. [diag: ${detalhe}]`, 500);
   }
 }
