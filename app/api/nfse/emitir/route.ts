@@ -177,19 +177,7 @@ export async function POST(request: Request) {
     // Log server-side (nunca vaza pro cliente) - essencial pra diagnosticar
     // em produção, onde não dá pra inspecionar o processo diretamente.
     console.error("Falha ao descriptografar certificado do prestador", prestador.id, err);
-
-    // TODO(temporario): remover depois de diagnosticar o erro de produção.
-    // Não expõe nenhum segredo - só tamanhos/flags e a mensagem de erro.
-    const chaveEnv = process.env.CERT_ENCRYPTION_KEY;
-    const diag = {
-      chaveDefinida: Boolean(chaveEnv),
-      chaveBytes: chaveEnv ? Buffer.from(chaveEnv, "base64").length : 0,
-      ivBytes: pgByteaToBuffer(prestador.certificado_iv).length,
-      authTagBytes: pgByteaToBuffer(prestador.certificado_auth_tag).length,
-      ciphertextBytes: pgByteaToBuffer(prestador.certificado_pem_criptografado).length,
-      mensagemErro: err instanceof Error ? err.message : String(err),
-    };
-    return erro(`Falha ao descriptografar o certificado do prestador. [diag: ${JSON.stringify(diag)}]`, 500);
+    return erro("Falha ao descriptografar o certificado do prestador.", 500);
   }
 
   const xmlAssinado = signDpsXml(xmlDps, certificate);
