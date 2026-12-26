@@ -1,10 +1,9 @@
 import { NextResponse } from "next/server";
-import { AdnClient, AdnHttpError, DanfseNaoEncontradoError } from "@/lib/nfse/adn-client";
-import { decryptCertificadoPem } from "@/lib/crypto/certificado";
-import { pgByteaToBuffer } from "@/lib/supabase/bytea";
+import { gerarDanfsePdf } from "@/lib/nfse/danfse";
+import { extrairCamposOficiais } from "@/lib/nfse/parse-nfse-xml";
 import { createClient } from "@/lib/supabase/server";
 
-// mTLS precisa do runtime Node.
+// pdfkit usa APIs de Node - não roda no Edge.
 export const runtime = "nodejs";
 
 function erro(mensagem: string, status: number) {
@@ -25,19 +24,20 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
 
   const { data: prestador, error: prestadorError } = await supabase
     .from("prestadores")
-    .select("ambiente, certificado_pem_criptografado, certificado_iv, certificado_auth_tag")
+    .select("id, razao_social, cnpj, inscricao_municipal, ambiente")
     .eq("user_id", user.id)
     .single();
-  if (prestadorError || !prestador || !prestador.certificado_pem_criptografado) {
-    return erro("Prestador ou certificado não encontrado.", 404);
+  if (prestadorError || !prestador) {
+    return erro("Prestador não encontrado.", 404);
   }
 
   // RLS já restringe a nota ao prestador do usuário autenticado, mas
   // filtramos explicitamente por prestador_id também (defesa em profundidade).
   const { data: nota, error: notaError } = await supabase
     .from("notas_fiscais")
-    .select("chave_acesso, status")
+    .select("chave_acesso, status, valor_servico, descricao_servico, codigo_tributacao_nacional, xml_nfse, created_at, tomador_id")
     .eq("id", id)
+    .eq("prestador_id", prestador.id)
     .single();
   if (notaError || !nota) {
     return erro("Nota não encontrada.", 404);
@@ -46,21 +46,30 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
     return erro("Esta nota ainda não foi autorizada - sem DANFSe disponível.", 400);
   }
 
-  let certificate;
-  try {
-    certificate = decryptCertificadoPem({
-      ciphertext: pgByteaToBuffer(prestador.certificado_pem_criptografado),
-      iv: pgByteaToBuffer(prestador.certificado_iv),
-      authTag: pgByteaToBuffer(prestador.certificado_auth_tag),
-    });
-  } catch (err) {
-    console.error("Falha ao descriptografar certificado para DANFSe", err);
-    return erro("Falha ao descriptografar o certificado do prestador.", 500);
-  }
+  const { data: tomador } = await supabase
+    .from("tomadores")
+    .select("nome, documento")
+    .eq("id", nota.tomador_id)
+    .maybeSingle();
 
-  const adnClient = new AdnClient({ ambiente: prestador.ambiente, certificate });
+  const camposOficiais = nota.xml_nfse ? extrairCamposOficiais(nota.xml_nfse) : {};
+
   try {
-    const pdf = await adnClient.baixarDanfse(nota.chave_acesso);
+    const pdf = await gerarDanfsePdf({
+      chaveAcesso: nota.chave_acesso,
+      ambiente: prestador.ambiente,
+      prestadorNome: prestador.razao_social,
+      prestadorDocumento: prestador.cnpj,
+      prestadorIM: prestador.inscricao_municipal ?? undefined,
+      tomadorNome: tomador?.nome,
+      tomadorDocumento: tomador?.documento,
+      descricaoServico: nota.descricao_servico,
+      codigoTributacaoNacional: nota.codigo_tributacao_nacional,
+      valorServico: nota.valor_servico,
+      dataEmissao: new Date(nota.created_at),
+      oficial: camposOficiais,
+    });
+
     return new NextResponse(new Uint8Array(pdf), {
       status: 200,
       headers: {
@@ -69,13 +78,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
       },
     });
   } catch (err) {
-    if (err instanceof DanfseNaoEncontradoError) {
-      return erro(err.message, 404);
-    }
-    const mensagem = err instanceof AdnHttpError ? err.message : "Falha ao buscar o DANFSe na ADN.";
-    console.error("Falha ao buscar DANFSe", err);
-    return erro(mensagem, 502);
-  } finally {
-    await adnClient.close();
+    console.error("Falha ao gerar DANFSe", err);
+    return erro("Falha ao gerar o DANFSe.", 500);
   }
 }
