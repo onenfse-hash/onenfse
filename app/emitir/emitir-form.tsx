@@ -26,6 +26,7 @@ export function EmitirForm({ tomadores, codigoServicoPadrao }: Props) {
   const [estado, setEstado] = useState<"idle" | "enviando" | "sucesso" | "erro">("idle");
   const [mensagem, setMensagem] = useState<string | null>(null);
   const [chaveAcesso, setChaveAcesso] = useState<string | null>(null);
+  const [notaId, setNotaId] = useState<string | null>(null);
 
   async function emitir() {
     setEstado("enviando");
@@ -57,6 +58,7 @@ export function EmitirForm({ tomadores, codigoServicoPadrao }: Props) {
 
     setEstado("sucesso");
     setChaveAcesso(data.chaveAcesso);
+    setNotaId(data.id);
   }
 
   if (estado === "sucesso") {
@@ -67,6 +69,16 @@ export function EmitirForm({ tomadores, codigoServicoPadrao }: Props) {
       >
         <h1 className="text-xl font-semibold">NFS-e emitida!</h1>
         <p className="break-all text-sm text-neutral-500">{chaveAcesso}</p>
+        {notaId ? (
+          <a
+            href={`/api/notas/${notaId}/danfse`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-sm text-blue-600"
+          >
+            Ver DANFSe (PDF)
+          </a>
+        ) : null}
         <button
           onClick={() => {
             setEstado("idle");
@@ -74,6 +86,7 @@ export function EmitirForm({ tomadores, codigoServicoPadrao }: Props) {
             setDescricao("");
             setMensagem(null);
             setChaveAcesso(null);
+            setNotaId(null);
           }}
           className="rounded bg-neutral-900 px-4 py-2 text-white"
         >

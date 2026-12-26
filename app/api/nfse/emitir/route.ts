@@ -214,7 +214,11 @@ export async function POST(request: Request) {
       })
       .eq("id", notaRascunho.id);
 
-    return NextResponse.json({ chaveAcesso: resultado.chaveAcesso, status: "autorizada" });
+    return NextResponse.json({
+      id: notaRascunho.id,
+      chaveAcesso: resultado.chaveAcesso,
+      status: "autorizada",
+    });
   } catch (err) {
     if (err instanceof SefinRejectionError) {
       await supabase

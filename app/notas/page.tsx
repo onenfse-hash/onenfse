@@ -87,6 +87,16 @@ export default async function NotasPage() {
                     <span className="break-all text-xs text-neutral-400">{nota.chave_acesso}</span>
                   ) : null}
                 </div>
+                {nota.status === "autorizada" ? (
+                  <a
+                    href={`/api/notas/${nota.id}/danfse`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mt-2 inline-block text-sm text-blue-600"
+                  >
+                    Ver DANFSe (PDF)
+                  </a>
+                ) : null}
                 {nota.erro_mensagem ? (
                   <p className="mt-1 text-xs text-red-600">{nota.erro_mensagem}</p>
                 ) : null}
