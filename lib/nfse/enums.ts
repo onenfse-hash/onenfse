@@ -71,3 +71,9 @@ export enum IndicadorTotalTributos {
   Sim = "1",
   Nao = "2",
 }
+
+export enum JustificativaCancelamento {
+  ErroEmissao = "1",
+  ServicoNaoPrestado = "2",
+  Outros = "9",
+}

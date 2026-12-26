@@ -77,6 +77,13 @@ export interface DpsStatusResult {
   readonly idDps: string;
 }
 
+export interface EventoResult {
+  readonly xmlEvento: string;
+  readonly tipoAmbiente: 1 | 2;
+  readonly versaoAplicativo: string;
+  readonly dataHoraProcessamento: Date;
+}
+
 interface SefinPostSuccessBody {
   readonly tipoAmbiente: 1 | 2;
   readonly versaoAplicativo: string;
@@ -89,6 +96,20 @@ interface SefinPostSuccessBody {
 
 interface SefinErrorBody {
   readonly erros?: readonly MensagemBruta[];
+}
+
+interface SefinEventoSuccessBody {
+  readonly tipoAmbiente: 1 | 2;
+  readonly versaoAplicativo: string;
+  readonly dataHoraProcessamento: string;
+  readonly eventoXmlGZipB64: string;
+}
+
+// A Sefin devolve "erro" (singular) nos eventos - diferente do "erros"
+// (plural) do POST /nfse. Pode vir como objeto único OU array (observado em
+// implementações de referência) - aceitamos os dois formatos.
+interface SefinEventoErrorBody {
+  readonly erro?: MensagemBruta | readonly MensagemBruta[];
 }
 
 interface SefinNfseGetBody {
@@ -179,6 +200,32 @@ export class SefinClient {
     };
   }
 
+  /** POST /nfse/{chaveAcesso}/eventos - registra um evento (ex.: cancelamento) já assinado. */
+  async registrarEvento(chaveAcesso: string, xmlPedidoAssinadoGZipB64: string): Promise<EventoResult> {
+    const { status, json } = await this.request("POST", `/nfse/${chaveAcesso}/eventos`, {
+      pedidoRegistroEventoXmlGZipB64: xmlPedidoAssinadoGZipB64,
+    });
+    const body = json as SefinEventoSuccessBody | SefinEventoErrorBody;
+
+    if (status >= 200 && status < 300 && isEventoSuccess(body)) {
+      return {
+        xmlEvento: ungzipBase64(body.eventoXmlGZipB64),
+        tipoAmbiente: body.tipoAmbiente,
+        versaoAplicativo: body.versaoAplicativo,
+        dataHoraProcessamento: new Date(body.dataHoraProcessamento),
+      };
+    }
+
+    const erroBruto = isEventoSuccess(body) ? undefined : body.erro;
+    const erros = sanitizeMensagens(erroBruto === undefined ? [] : Array.isArray(erroBruto) ? erroBruto : [erroBruto]);
+    if (erros.length > 0) throw new SefinRejectionError(erros);
+    throw new SefinHttpError(
+      status,
+      `Sefin Nacional retornou HTTP ${status} sem corpo de erro no formato esperado ({erro:...}). Corpo bruto: ${JSON.stringify(body)}`,
+      body,
+    );
+  }
+
   /**
    * GET /dps/{idDps} - reconciliação: se um `emitir()` não retornou (timeout,
    * conexão caiu) e você tem o `infDPS.Id` persistido, usa essa chamada para
@@ -260,6 +307,12 @@ function isEmitSuccess(
     "chaveAcesso" in body &&
     "nfseXmlGZipB64" in body
   );
+}
+
+function isEventoSuccess(
+  body: SefinEventoSuccessBody | SefinEventoErrorBody,
+): body is SefinEventoSuccessBody {
+  return typeof body === "object" && body !== null && "eventoXmlGZipB64" in body;
 }
 
 function sanitizeMensagens(
