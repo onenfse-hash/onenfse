@@ -73,3 +73,61 @@ export async function POST(request: Request) {
 
   return NextResponse.json({ id: data.id });
 }
+
+interface AtualizarPrestadorBody {
+  readonly inscricaoMunicipal?: string;
+  readonly regimeTributario?: string;
+  readonly codigoServicoPadrao?: string;
+  readonly aliquotaIssPadrao?: number;
+  readonly percentualTotalTributosSN?: number;
+}
+
+export async function PATCH(request: Request) {
+  const supabase = await createClient();
+  const {
+    data: { user },
+    error: userError,
+  } = await supabase.auth.getUser();
+  if (userError || !user) {
+    return erro("Não autenticado.", 401);
+  }
+
+  let body: AtualizarPrestadorBody;
+  try {
+    body = (await request.json()) as AtualizarPrestadorBody;
+  } catch {
+    return erro("JSON inválido no corpo da requisição.", 400);
+  }
+
+  if (body.regimeTributario !== undefined && !REGIMES_VALIDOS.has(body.regimeTributario)) {
+    return erro("Regime tributário inválido.", 400);
+  }
+
+  const atualizacao: Record<string, unknown> = {};
+  if (body.inscricaoMunicipal !== undefined) {
+    atualizacao.inscricao_municipal = body.inscricaoMunicipal || null;
+  }
+  if (body.regimeTributario !== undefined) {
+    atualizacao.regime_tributario = body.regimeTributario;
+  }
+  if (body.codigoServicoPadrao !== undefined) {
+    atualizacao.codigo_servico_padrao = body.codigoServicoPadrao || null;
+  }
+  if (body.aliquotaIssPadrao !== undefined) {
+    atualizacao.aliquota_iss_padrao = body.aliquotaIssPadrao ?? null;
+  }
+  if (body.percentualTotalTributosSN !== undefined) {
+    atualizacao.percentual_total_tributos_sn = body.percentualTotalTributosSN ?? null;
+  }
+
+  const { error: updateError } = await supabase
+    .from("prestadores")
+    .update(atualizacao)
+    .eq("user_id", user.id);
+
+  if (updateError) {
+    return erro(updateError.message, 500);
+  }
+
+  return NextResponse.json({ ok: true });
+}

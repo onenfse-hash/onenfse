@@ -113,6 +113,9 @@ export function EmitirForm({ tomadores, codigoServicoPadrao }: Props) {
           <Link href="/notas" className="text-sm text-blue-600">
             Ver notas
           </Link>
+          <Link href="/configuracoes" className="text-sm text-blue-600">
+            Configurações
+          </Link>
           <LogoutButton />
         </div>
       </div>

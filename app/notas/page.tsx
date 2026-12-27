@@ -34,6 +34,9 @@ export default async function NotasPage() {
           <Link href="/emitir" className="text-sm text-blue-600">
             + Nova emissão
           </Link>
+          <Link href="/configuracoes" className="text-sm text-blue-600">
+            Configurações
+          </Link>
           <LogoutButton />
         </div>
       </div>
