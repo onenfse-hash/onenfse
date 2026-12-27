@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { createClient } from "@/lib/supabase/client";
@@ -55,6 +56,9 @@ export default function LoginPage() {
           {carregando ? "Entrando..." : "Entrar"}
         </button>
       </form>
+      <Link href="/signup" className="text-center text-sm text-blue-600">
+        Não tem conta? Criar conta
+      </Link>
     </main>
   );
 }
