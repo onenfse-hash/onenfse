@@ -1,15 +1,20 @@
 import { XMLBuilder } from "fast-xml-parser";
-import { JustificativaCancelamento, type TipoAmbienteDps } from "./enums";
+import { JustificativaCancelamento, TipoAmbienteDps } from "./enums";
 import { buildEventoPedidoId } from "./event-id";
 import type { IdentificadorPessoa } from "./types";
 
 const NFSE_NS = "http://www.sped.fazenda.gov.br/nfse";
 const TIPO_CANCELAMENTO = "101101";
-// Versão do pedRegEvento per Manual do Contribuinte - RTC v1.01.
-// NÃO CONFIRMADO empiricamente (ao contrário da versão "1.02" da DPS, que
-// tivemos que corrigir na marra): se a Sefin rejeitar com erro de schema
-// parecido com o que vimos na DPS, o primeiro lugar a olhar é este valor.
-const VERSAO_EVENTO = "1.01";
+
+/**
+ * CONFIRMADO empiricamente em 2026-12-26 (mesmo padrão da DPS): a Produção
+ * Restrita rejeita pedRegEvento versao="1.01" com E1235 (TVerNFSe Pattern) -
+ * precisa ser "1.02". Produção real ainda não testada para eventos - segue a
+ * mesma suposição da DPS (produção = "1.01") até prova em contrário.
+ */
+function versaoEventoPara(tpAmb: TipoAmbienteDps): string {
+  return tpAmb === TipoAmbienteDps.Homologacao ? "1.02" : "1.01";
+}
 
 const builder = new XMLBuilder({
   ignoreAttributes: false,
@@ -46,7 +51,7 @@ export function buildCancelamentoXml(params: BuildCancelamentoXmlParams): string
   const root = {
     pedRegEvento: {
       "@_xmlns": NFSE_NS,
-      "@_versao": VERSAO_EVENTO,
+      "@_versao": versaoEventoPara(params.tpAmb),
       infPedReg: {
         "@_Id": id,
         tpAmb: params.tpAmb,

@@ -22,11 +22,16 @@ export interface MensagemProcessamento {
 type MensagemBruta = Partial<MensagemProcessamento> &
   Partial<{ Codigo: string; Descricao: string; Complemento: string }>;
 
-/** A Sefin rejeitou a DPS (erro de negócio/validação) - a chamada chegou lá. */
+/**
+ * A Sefin rejeitou a solicitação (erro de negócio/validação) - a chamada
+ * chegou lá. Reutilizado por emissão de DPS e registro de eventos
+ * (cancelamento etc.), por isso a mensagem é neutra quanto ao tipo de
+ * documento.
+ */
 export class SefinRejectionError extends Error {
   constructor(public readonly erros: readonly MensagemProcessamento[]) {
     super(
-      `Sefin Nacional rejeitou a DPS: ${erros
+      `Sefin Nacional rejeitou a solicitação: ${erros
         .map((e) => `${e.codigo} - ${e.descricao}${e.complemento ? ` (${e.complemento})` : ""}`)
         .join("; ")}`,
     );

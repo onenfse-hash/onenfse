@@ -32,6 +32,9 @@ describe("buildCancelamentoXml", () => {
 
     expect(xml).toMatch(/^<\?xml version="1\.0" encoding="UTF-8"\?>/);
     expect(xml).toContain('xmlns="http://www.sped.fazenda.gov.br/nfse"');
+    // REGRESSAO: confirmado em 2026-12-26 contra a Sefin real (E1235) - em
+    // homologacao tem que ser 1.02, nao 1.01 como a referencia original.
+    expect(xml).toContain('versao="1.02"');
     expect(xml).toContain(`<chNFSe>${CHAVE_REAL}</chNFSe>`);
     expect(xml).toContain("<CNPJAutor>56071476000178</CNPJAutor>");
     expect(xml).toContain("<cMotivo>2</cMotivo>");
