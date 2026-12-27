@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { LogoutButton } from "@/app/logout-button";
 import { createClient } from "@/lib/supabase/server";
 import { NotaItem } from "./nota-item";
 
@@ -29,9 +30,12 @@ export default async function NotasPage() {
     <main className="mx-auto flex min-h-screen max-w-2xl flex-col gap-4 px-4 py-8">
       <div className="flex items-center justify-between">
         <h1 className="text-xl font-semibold">Notas emitidas</h1>
-        <Link href="/emitir" className="text-sm text-blue-600">
-          + Nova emissão
-        </Link>
+        <div className="flex items-center gap-3">
+          <Link href="/emitir" className="text-sm text-blue-600">
+            + Nova emissão
+          </Link>
+          <LogoutButton />
+        </div>
       </div>
 
       {!notas || notas.length === 0 ? (

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { LogoutButton } from "@/app/logout-button";
 
 interface Tomador {
   readonly id: string;
@@ -108,9 +109,12 @@ export function EmitirForm({ tomadores, codigoServicoPadrao }: Props) {
     >
       <div className="flex items-center justify-between">
         <h1 className="text-xl font-semibold">Emitir NFS-e</h1>
-        <Link href="/notas" className="text-sm text-blue-600">
-          Ver notas
-        </Link>
+        <div className="flex items-center gap-3">
+          <Link href="/notas" className="text-sm text-blue-600">
+            Ver notas
+          </Link>
+          <LogoutButton />
+        </div>
       </div>
 
       <section className="flex flex-col gap-2">
