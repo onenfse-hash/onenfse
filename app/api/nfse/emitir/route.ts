@@ -27,6 +27,9 @@ interface EmitirBody {
   readonly tomadorId?: string;
   readonly tomadorNovo?: { readonly documento: string; readonly nome: string; readonly email?: string };
   readonly codigoTributacaoNacional?: string;
+  readonly codigoTributacaoMunicipal?: string;
+  readonly codigoNBS?: string;
+  readonly codigoMunicipioPrestacao?: string;
   readonly descricaoServico: string;
   readonly valorServico: number;
   readonly valorDesconto?: number;
@@ -147,6 +150,9 @@ export async function POST(request: Request) {
         email: tomador.email ?? undefined,
       },
       codigoTributacaoNacional,
+      codigoTributacaoMunicipal: body.codigoTributacaoMunicipal,
+      codigoNBS: body.codigoNBS,
+      codigoMunicipioPrestacao: body.codigoMunicipioPrestacao,
       descricaoServico: body.descricaoServico,
       valorServico: body.valorServico,
       valorDesconto: body.valorDesconto,

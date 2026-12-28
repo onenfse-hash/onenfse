@@ -49,6 +49,8 @@ export interface BuildDpsParams {
   readonly prestador: PrestadorInput;
   readonly tomador?: TomadorInput;
   readonly codigoTributacaoNacional: string;
+  readonly codigoTributacaoMunicipal?: string;
+  readonly codigoNBS?: string;
   readonly descricaoServico: string;
   readonly codigoMunicipioPrestacao?: string;
   readonly valorServico: number;
@@ -125,7 +127,9 @@ export function buildDps(params: BuildDpsParams): DPS {
         cLocPrestacao: params.codigoMunicipioPrestacao ?? params.prestador.codigoMunicipio,
         cServ: {
           cTribNac: params.codigoTributacaoNacional,
+          ...(params.codigoTributacaoMunicipal ? { cTribMun: params.codigoTributacaoMunicipal } : {}),
           xDescServ: params.descricaoServico,
+          ...(params.codigoNBS ? { cNBS: params.codigoNBS } : {}),
         },
       },
       valores: {

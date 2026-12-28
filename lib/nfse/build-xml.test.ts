@@ -80,6 +80,20 @@ describe("buildDpsXml", () => {
     expect(xml).toContain("<dCompet>2026-12-01</dCompet>");
   });
 
+  it("inclui cTribMun e cNBS quando informados, depois de xDescServ (ordem do XSD)", () => {
+    const dps = buildDps({
+      ...montarDpsBase(),
+      codigoTributacaoMunicipal: "9999",
+      codigoNBS: "123456",
+      dataCompetencia: new Date(Date.UTC(2026, 11, 1)),
+    });
+    const xml = buildDpsXml(dps);
+    const cServBlock = xml.match(/<cServ>.*?<\/cServ>/s)?.[0] ?? "";
+    expect(cServBlock).toContain("<cTribMun>9999</cTribMun>");
+    expect(cServBlock).toContain("<cNBS>123456</cNBS>");
+    expect(cServBlock.indexOf("xDescServ")).toBeLessThan(cServBlock.indexOf("cNBS"));
+  });
+
   it("campos obrigatorios do servico e valores aparecem corretamente", () => {
     const dps = buildDps({ ...montarDpsBase(), dataCompetencia: new Date(Date.UTC(2026, 11, 1)) });
     const xml = buildDpsXml(dps);

@@ -52,6 +52,7 @@ export interface CServ {
   readonly cTribNac: string;
   readonly cTribMun?: string;
   readonly xDescServ: string;
+  readonly cNBS?: string;
 }
 
 export interface Serv {

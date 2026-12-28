@@ -24,7 +24,26 @@ export default async function EmitirPage() {
     .eq("prestador_id", prestador.id)
     .order("nome");
 
+  const { data: servicos } = await supabase
+    .from("servicos_padrao")
+    .select("*")
+    .eq("prestador_id", prestador.id)
+    .order("nome");
+
   return (
-    <EmitirForm tomadores={tomadores ?? []} codigoServicoPadrao={prestador.codigo_servico_padrao} />
+    <EmitirForm
+      tomadores={tomadores ?? []}
+      codigoServicoPadrao={prestador.codigo_servico_padrao}
+      servicos={(servicos ?? []).map((s) => ({
+        id: s.id,
+        nome: s.nome,
+        codigoTributacaoNacional: s.codigo_tributacao_nacional,
+        codigoTributacaoMunicipal: s.codigo_tributacao_municipal,
+        codigoNBS: s.codigo_nbs,
+        codigoMunicipioPrestacao: s.codigo_municipio_prestacao,
+        retidoPeloTomador: s.retido_pelo_tomador,
+        historicoPadrao: s.historico_padrao,
+      }))}
+    />
   );
 }

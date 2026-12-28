@@ -1,0 +1,100 @@
+import { NextResponse } from "next/server";
+import { createClient } from "@/lib/supabase/server";
+
+// RLS: acesso controlado via prestador_membros (ver migração 0006).
+export const runtime = "nodejs";
+
+interface CriarServicoPadraoBody {
+  readonly nome: string;
+  readonly codigoTributacaoNacional: string;
+  readonly codigoTributacaoMunicipal?: string;
+  readonly codigoNBS?: string;
+  readonly codigoMunicipioPrestacao?: string;
+  readonly retidoPeloTomador?: boolean;
+  readonly historicoPadrao: string;
+}
+
+function erro(mensagem: string, status: number) {
+  return NextResponse.json({ erro: mensagem }, { status });
+}
+
+export async function GET() {
+  const supabase = await createClient();
+  const {
+    data: { user },
+    error: userError,
+  } = await supabase.auth.getUser();
+  if (userError || !user) {
+    return erro("Não autenticado.", 401);
+  }
+
+  const { data: prestador, error: prestadorError } = await supabase
+    .from("prestadores")
+    .select("id")
+    .maybeSingle();
+  if (prestadorError || !prestador) {
+    return erro("Prestador não encontrado para este usuário.", 404);
+  }
+
+  const { data: servicos, error: servicosError } = await supabase
+    .from("servicos_padrao")
+    .select("*")
+    .eq("prestador_id", prestador.id)
+    .order("nome");
+  if (servicosError) {
+    return erro(servicosError.message, 500);
+  }
+
+  return NextResponse.json({ servicos: servicos ?? [] });
+}
+
+export async function POST(request: Request) {
+  const supabase = await createClient();
+  const {
+    data: { user },
+    error: userError,
+  } = await supabase.auth.getUser();
+  if (userError || !user) {
+    return erro("Não autenticado.", 401);
+  }
+
+  let body: CriarServicoPadraoBody;
+  try {
+    body = (await request.json()) as CriarServicoPadraoBody;
+  } catch {
+    return erro("JSON inválido no corpo da requisição.", 400);
+  }
+
+  if (!body.nome || !body.codigoTributacaoNacional || !body.historicoPadrao) {
+    return erro("Informe nome, código de tributação nacional e histórico padrão.", 400);
+  }
+
+  const { data: prestador, error: prestadorError } = await supabase
+    .from("prestadores")
+    .select("id")
+    .maybeSingle();
+  if (prestadorError || !prestador) {
+    return erro("Prestador não encontrado para este usuário.", 404);
+  }
+
+  const { data, error: insertError } = await supabase
+    .from("servicos_padrao")
+    .insert({
+      prestador_id: prestador.id,
+      nome: body.nome,
+      codigo_tributacao_nacional: body.codigoTributacaoNacional,
+      codigo_tributacao_municipal: body.codigoTributacaoMunicipal || null,
+      codigo_nbs: body.codigoNBS || null,
+      codigo_municipio_prestacao: body.codigoMunicipioPrestacao || null,
+      retido_pelo_tomador: body.retidoPeloTomador ?? false,
+      historico_padrao: body.historicoPadrao,
+    })
+    .select()
+    .single();
+
+  if (insertError || !data) {
+    return erro(insertError?.message ?? "Falha ao criar o tipo de serviço.", 500);
+  }
+
+  return NextResponse.json(data);
+}

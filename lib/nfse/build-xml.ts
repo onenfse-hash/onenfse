@@ -113,6 +113,7 @@ function buildCServ(c: CServ): object {
     cTribNac: c.cTribNac,
     ...onlyDefined("cTribMun", c.cTribMun),
     xDescServ: c.xDescServ,
+    ...onlyDefined("cNBS", c.cNBS),
   };
 }
 

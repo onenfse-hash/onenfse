@@ -76,6 +76,11 @@ export function ConfiguracoesForm(props: Props) {
       </div>
       <p className="text-sm text-neutral-500">Esses dados podem ser alterados quando quiser.</p>
 
+      <Link href="/configuracoes/servicos" className="text-sm text-blue-600">
+        Configurar tipos de serviço (código de tributação, NBS, local de prestação, retenção de
+        ISS) →
+      </Link>
+
       <form onSubmit={salvar} className="flex flex-col gap-3">
         <div className="flex flex-col gap-1">
           <input
