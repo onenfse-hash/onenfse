@@ -71,6 +71,20 @@ describe("buildDpsXml", () => {
     expect(xml).not.toContain("indDest");
   });
 
+  it("REGRESSAO: dhEmi tem uma margem de seguranca contra o relogio atrasado da Sefin (E0008)", () => {
+    const antes = Date.now();
+    const dps = buildDps({ ...montarDpsBase(), dataCompetencia: new Date(Date.UTC(2026, 11, 1)) });
+    const depois = Date.now();
+
+    const dhEmiTexto = buildDpsXml(dps).match(/<dhEmi>(.+?)<\/dhEmi>/)?.[1];
+    if (!dhEmiTexto) throw new Error("dhEmi nao encontrado no XML gerado");
+    const dhEmiMs = new Date(dhEmiTexto).getTime();
+
+    // dhEmi deve ser ~2min antes de "agora", nao o instante exato de "agora".
+    expect(antes - dhEmiMs).toBeGreaterThanOrEqual(2 * 60 * 1000 - 1000);
+    expect(depois - dhEmiMs).toBeLessThanOrEqual(2 * 60 * 1000 + 5000);
+  });
+
   it("REGRESSAO: dCompet nao deve vazar para o dia seguinte perto da virada UTC", () => {
     // Bug real corrigido: horario escolhido de propósito perto da virada do
     // dia em UTC (Brasilia = UTC-3), onde o erro aparecia.

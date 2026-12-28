@@ -25,6 +25,17 @@ function usaLeiaute102(ambiente: "homologacao" | "producao"): boolean {
   return ambiente === "homologacao";
 }
 
+/**
+ * CONFIRMADO empiricamente em 2026-12-28 (E0008, produção real): "A data de
+ * emissão da DPS não pode ser posterior à data do seu processamento". O
+ * relógio da Sefin Nacional às vezes fica alguns segundos/minutos atrasado
+ * em relação ao horário real - um dhEmi tecnicamente correto ("agora") pode
+ * chegar "do futuro" do ponto de vista do processamento deles. É um problema
+ * conhecido (várias integrações reais usam a mesma margem) - não é algo que
+ * dá para corrigir do nosso lado além de recuar um pouco o horário enviado.
+ */
+const MARGEM_RELOGIO_SEFIN_MS = 2 * 60 * 1000;
+
 export interface PrestadorInput {
   readonly cnpj: string;
   /**
@@ -107,7 +118,7 @@ export function buildDps(params: BuildDpsParams): DPS {
     infDPS: {
       Id: id,
       tpAmb: params.ambiente === "producao" ? TipoAmbienteDps.Producao : TipoAmbienteDps.Homologacao,
-      dhEmi: new Date(),
+      dhEmi: new Date(Date.now() - MARGEM_RELOGIO_SEFIN_MS),
       verAplic: params.versaoAplicacao,
       serie: params.serie,
       nDPS: params.numeroDps,

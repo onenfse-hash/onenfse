@@ -6,6 +6,9 @@ import type { IdentificadorPessoa } from "./types";
 const NFSE_NS = "http://www.sped.fazenda.gov.br/nfse";
 const TIPO_CANCELAMENTO = "101101";
 
+/** Mesma margem de segurança contra o relógio atrasado da Sefin usada em dps-builder.ts (E0008). */
+const MARGEM_RELOGIO_SEFIN_MS = 2 * 60 * 1000;
+
 /**
  * CONFIRMADO empiricamente em 2026-12-26 (mesmo padrão da DPS): a Produção
  * Restrita rejeita pedRegEvento versao="1.01" com E1235 (TVerNFSe Pattern) -
@@ -56,7 +59,7 @@ export function buildCancelamentoXml(params: BuildCancelamentoXmlParams): string
         "@_Id": id,
         tpAmb: params.tpAmb,
         verAplic: params.verAplic,
-        dhEvento: formatDateTime(params.dhEvento ?? new Date()),
+        dhEvento: formatDateTime(params.dhEvento ?? new Date(Date.now() - MARGEM_RELOGIO_SEFIN_MS)),
         ...autor,
         chNFSe: params.chaveAcesso,
         e101101: {
