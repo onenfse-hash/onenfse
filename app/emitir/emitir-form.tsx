@@ -23,11 +23,10 @@ interface ServicoPadrao {
 
 interface Props {
   readonly tomadores: readonly Tomador[];
-  readonly codigoServicoPadrao: string | null;
   readonly servicos: readonly ServicoPadrao[];
 }
 
-export function EmitirForm({ tomadores, codigoServicoPadrao, servicos }: Props) {
+export function EmitirForm({ tomadores, servicos }: Props) {
   const [tomadorId, setTomadorId] = useState(tomadores[0]?.id ?? "");
   const [usarNovoTomador, setUsarNovoTomador] = useState(tomadores.length === 0);
   const [novoTomadorDoc, setNovoTomadorDoc] = useState("");
@@ -64,8 +63,6 @@ export function EmitirForm({ tomadores, codigoServicoPadrao, servicos }: Props) 
       if (servico.codigoNBS) body.codigoNBS = servico.codigoNBS;
       if (servico.codigoMunicipioPrestacao) body.codigoMunicipioPrestacao = servico.codigoMunicipioPrestacao;
       body.issRetidoPeloTomador = servico.retidoPeloTomador;
-    } else if (codigoServicoPadrao) {
-      body.codigoTributacaoNacional = codigoServicoPadrao;
     }
     if (usarNovoTomador) {
       body.tomadorNovo = { documento: novoTomadorDoc, nome: novoTomadorNome };
@@ -127,6 +124,7 @@ export function EmitirForm({ tomadores, codigoServicoPadrao, servicos }: Props) 
   }
 
   const podeEmitir =
+    servicos.length > 0 &&
     valor.length > 0 &&
     descricao.length > 0 &&
     (usarNovoTomador ? novoTomadorDoc.length > 0 && novoTomadorNome.length > 0 : tomadorId.length > 0);
@@ -194,47 +192,54 @@ export function EmitirForm({ tomadores, codigoServicoPadrao, servicos }: Props) 
       <section className="flex flex-col gap-2">
         <h2 className="text-sm font-medium text-neutral-500">2. Valor e serviço</h2>
         {servicos.length > 0 ? (
-          <select
-            value={servicoId}
-            onChange={(e) => selecionarServico(e.target.value)}
-            className="rounded border border-neutral-300 px-3 py-2"
-          >
-            {servicos.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.nome}
-              </option>
-            ))}
-          </select>
+          <>
+            <select
+              value={servicoId}
+              onChange={(e) => selecionarServico(e.target.value)}
+              className="rounded border border-neutral-300 px-3 py-2"
+            >
+              {servicos.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.nome}
+                </option>
+              ))}
+            </select>
+            <input
+              type="number"
+              step="0.01"
+              placeholder="Valor (R$)"
+              value={valor}
+              onChange={(e) => setValor(e.target.value)}
+              className="rounded border border-neutral-300 px-3 py-2"
+            />
+            <input
+              placeholder="Descrição do serviço (histórico - pode editar para esta nota)"
+              value={descricao}
+              onChange={(e) => setDescricao(e.target.value)}
+              className="rounded border border-neutral-300 px-3 py-2"
+            />
+          </>
         ) : (
-          <Link href="/configuracoes/servicos" className="text-sm text-blue-600">
-            + Cadastrar um tipo de serviço
-          </Link>
+          <p className="text-sm text-neutral-500">
+            Nenhum tipo de serviço cadastrado ainda.{" "}
+            <Link href="/configuracoes/servicos" className="text-blue-600">
+              Cadastre um antes de emitir →
+            </Link>
+          </p>
         )}
-        <input
-          type="number"
-          step="0.01"
-          placeholder="Valor (R$)"
-          value={valor}
-          onChange={(e) => setValor(e.target.value)}
-          className="rounded border border-neutral-300 px-3 py-2"
-        />
-        <input
-          placeholder="Descrição do serviço (histórico - pode editar para esta nota)"
-          value={descricao}
-          onChange={(e) => setDescricao(e.target.value)}
-          className="rounded border border-neutral-300 px-3 py-2"
-        />
       </section>
 
       {mensagem ? <p className="text-sm text-red-600">{mensagem}</p> : null}
 
-      <button
-        onClick={emitir}
-        disabled={estado === "enviando" || !podeEmitir}
-        className="rounded bg-neutral-900 px-4 py-3 text-lg font-medium text-white disabled:opacity-50"
-      >
-        {estado === "enviando" ? "Emitindo..." : "3. Emitir NFS-e"}
-      </button>
+      {servicos.length > 0 ? (
+        <button
+          onClick={emitir}
+          disabled={estado === "enviando" || !podeEmitir}
+          className="rounded bg-neutral-900 px-4 py-3 text-lg font-medium text-white disabled:opacity-50"
+        >
+          {estado === "enviando" ? "Emitindo..." : "3. Emitir NFS-e"}
+        </button>
+      ) : null}
     </main>
   );
 }

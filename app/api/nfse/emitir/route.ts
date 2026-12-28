@@ -78,9 +78,9 @@ export async function POST(request: Request) {
     return erro("Nenhum certificado A1 cadastrado para este prestador.", 400);
   }
 
-  const codigoTributacaoNacional = body.codigoTributacaoNacional ?? prestador.codigo_servico_padrao;
+  const codigoTributacaoNacional = body.codigoTributacaoNacional;
   if (!codigoTributacaoNacional) {
-    return erro("Informe codigoTributacaoNacional ou configure um código de serviço padrão.", 400);
+    return erro("Informe codigoTributacaoNacional (cadastre um tipo de serviço em Configurações).", 400);
   }
 
   // Resolve o tomador ANTES de gastar um número de DPS - erro de tomador não

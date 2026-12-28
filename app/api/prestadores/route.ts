@@ -75,7 +75,6 @@ const AMBIENTES_VALIDOS = new Set(["homologacao", "producao"]);
 interface AtualizarPrestadorBody {
   readonly inscricaoMunicipal?: string;
   readonly regimeTributario?: string;
-  readonly codigoServicoPadrao?: string;
   readonly aliquotaIssPadrao?: number;
   readonly percentualTotalTributosSN?: number;
   readonly ambiente?: string;
@@ -114,9 +113,6 @@ export async function PATCH(request: Request) {
   }
   if (body.regimeTributario !== undefined) {
     atualizacao.regime_tributario = body.regimeTributario;
-  }
-  if (body.codigoServicoPadrao !== undefined) {
-    atualizacao.codigo_servico_padrao = body.codigoServicoPadrao || null;
   }
   if (body.aliquotaIssPadrao !== undefined) {
     atualizacao.aliquota_iss_padrao = body.aliquotaIssPadrao ?? null;

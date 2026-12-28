@@ -15,7 +15,6 @@ const REGIMES = [
 interface Props {
   readonly inscricaoMunicipal: string;
   readonly regimeTributario: string;
-  readonly codigoServicoPadrao: string;
   readonly aliquotaIssPadrao: string;
   readonly percentualTotalTributosSN: string;
   readonly ambiente: string;
@@ -24,7 +23,6 @@ interface Props {
 export function ConfiguracoesForm(props: Props) {
   const [inscricaoMunicipal, setInscricaoMunicipal] = useState(props.inscricaoMunicipal);
   const [regimeTributario, setRegimeTributario] = useState(props.regimeTributario);
-  const [codigoServicoPadrao, setCodigoServicoPadrao] = useState(props.codigoServicoPadrao);
   const [aliquotaIssPadrao, setAliquotaIssPadrao] = useState(props.aliquotaIssPadrao);
   const [percentualSN, setPercentualSN] = useState(props.percentualTotalTributosSN);
   const [ambiente, setAmbiente] = useState(props.ambiente);
@@ -48,7 +46,6 @@ export function ConfiguracoesForm(props: Props) {
       body: JSON.stringify({
         inscricaoMunicipal: inscricaoMunicipal || undefined,
         regimeTributario,
-        codigoServicoPadrao: codigoServicoPadrao || undefined,
         aliquotaIssPadrao: aliquotaIssPadrao ? Number(aliquotaIssPadrao) : undefined,
         percentualTotalTributosSN: percentualSN ? Number(percentualSN) : undefined,
         ambiente,
@@ -105,18 +102,6 @@ export function ConfiguracoesForm(props: Props) {
             </option>
           ))}
         </select>
-
-        <div className="flex flex-col gap-1">
-          <input
-            placeholder="Código de serviço padrão"
-            value={codigoServicoPadrao}
-            onChange={(e) => setCodigoServicoPadrao(e.target.value)}
-            className="rounded border border-neutral-300 px-3 py-2"
-          />
-          <span className="text-xs text-neutral-400">
-            Código de tributação nacional usado quando não informado na emissão (opcional)
-          </span>
-        </div>
 
         {isSimples ? (
           <div className="flex flex-col gap-1">

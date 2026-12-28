@@ -11,7 +11,7 @@ export default async function EmitirPage() {
 
   const { data: prestador } = await supabase
     .from("prestadores")
-    .select("id, certificado_pem_criptografado, codigo_servico_padrao")
+    .select("id, certificado_pem_criptografado")
     .maybeSingle();
 
   if (!prestador || !prestador.certificado_pem_criptografado) {
@@ -33,7 +33,6 @@ export default async function EmitirPage() {
   return (
     <EmitirForm
       tomadores={tomadores ?? []}
-      codigoServicoPadrao={prestador.codigo_servico_padrao}
       servicos={(servicos ?? []).map((s) => ({
         id: s.id,
         nome: s.nome,
