@@ -32,7 +32,6 @@ export async function POST(request: Request) {
   const { data: prestador, error: prestadorError } = await supabase
     .from("prestadores")
     .select("id")
-    .eq("user_id", user.id)
     .single();
   if (prestadorError || !prestador) {
     return erro(

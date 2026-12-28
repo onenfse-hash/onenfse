@@ -12,7 +12,6 @@ export default async function EmitirPage() {
   const { data: prestador } = await supabase
     .from("prestadores")
     .select("id, certificado_pem_criptografado, codigo_servico_padrao")
-    .eq("user_id", user.id)
     .maybeSingle();
 
   if (!prestador || !prestador.certificado_pem_criptografado) {

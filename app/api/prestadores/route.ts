@@ -1,18 +1,15 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 
-// RLS (não service role): o insert só é aceito se user_id = auth.uid().
+// RLS (não service role): acesso ao prestador é controlado via a tabela
+// prestador_membros e a função criar_ou_entrar_prestador (ver migração 0005).
 export const runtime = "nodejs";
 
 interface CriarPrestadorBody {
   readonly cnpj: string;
-  readonly inscricaoMunicipal?: string;
   readonly razaoSocial: string;
   readonly codigoMunicipio: string;
   readonly regimeTributario: string;
-  readonly codigoServicoPadrao?: string;
-  readonly aliquotaIssPadrao?: number;
-  readonly percentualTotalTributosSN?: number;
 }
 
 const REGIMES_VALIDOS = new Set([
@@ -51,33 +48,26 @@ export async function POST(request: Request) {
     return erro("Regime tributário inválido.", 400);
   }
 
-  const { data, error: insertError } = await supabase
-    .from("prestadores")
-    .insert({
-      user_id: user.id,
-      cnpj: body.cnpj.toUpperCase().replace(/[^0-9A-Z]/g, ""),
-      inscricao_municipal: body.inscricaoMunicipal || null,
-      razao_social: body.razaoSocial,
-      codigo_municipio: body.codigoMunicipio,
-      regime_tributario: body.regimeTributario,
-      codigo_servico_padrao: body.codigoServicoPadrao || null,
-      aliquota_iss_padrao: body.aliquotaIssPadrao ?? null,
-      percentual_total_tributos_sn: body.percentualTotalTributosSN ?? null,
-    })
-    .select("id")
-    .single();
+  const cnpjNormalizado = body.cnpj.toUpperCase().replace(/[^0-9A-Z]/g, "");
 
-  if (insertError || !data) {
-    if (insertError?.code === "23505") {
+  const { data: prestadorId, error: rpcError } = await supabase.rpc("criar_ou_entrar_prestador", {
+    p_cnpj: cnpjNormalizado,
+    p_razao_social: body.razaoSocial,
+    p_codigo_municipio: body.codigoMunicipio,
+    p_regime_tributario: body.regimeTributario,
+  });
+
+  if (rpcError || !prestadorId) {
+    if (rpcError?.message?.includes("limite_contas_atingido")) {
       return erro(
-        "Esse CNPJ já está cadastrado em outra conta. Entre com a conta usada no cadastro original, ou entre em contato se perdeu o acesso a ela.",
+        "Esse CNPJ já tem o máximo de 2 contas vinculadas. Peça para quem já tem acesso adicionar você, ou entre em contato se perdeu o acesso.",
         409,
       );
     }
-    return erro(insertError?.message ?? "Falha ao criar o prestador.", 500);
+    return erro(rpcError?.message ?? "Falha ao criar o prestador.", 500);
   }
 
-  return NextResponse.json({ id: data.id });
+  return NextResponse.json({ id: prestadorId });
 }
 
 const AMBIENTES_VALIDOS = new Set(["homologacao", "producao"]);
@@ -135,10 +125,7 @@ export async function PATCH(request: Request) {
     atualizacao.percentual_total_tributos_sn = body.percentualTotalTributosSN ?? null;
   }
 
-  const { error: updateError } = await supabase
-    .from("prestadores")
-    .update(atualizacao)
-    .eq("user_id", user.id);
+  const { error: updateError } = await supabase.from("prestadores").update(atualizacao);
 
   if (updateError) {
     return erro(updateError.message, 500);

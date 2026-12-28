@@ -14,7 +14,6 @@ export default async function ConfiguracoesPage() {
     .select(
       "inscricao_municipal, regime_tributario, codigo_servico_padrao, aliquota_iss_padrao, percentual_total_tributos_sn, ambiente",
     )
-    .eq("user_id", user.id)
     .maybeSingle();
 
   if (!prestador) redirect("/onboarding");

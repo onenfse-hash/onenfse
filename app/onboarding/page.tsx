@@ -12,7 +12,6 @@ export default async function OnboardingPage() {
   const { data: prestador } = await supabase
     .from("prestadores")
     .select("id, cnpj, razao_social, certificado_pem_criptografado")
-    .eq("user_id", user.id)
     .maybeSingle();
 
   if (prestador?.certificado_pem_criptografado) {

@@ -55,7 +55,6 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   const { data: prestador, error: prestadorError } = await supabase
     .from("prestadores")
     .select("id, cnpj, ambiente, certificado_pem_criptografado, certificado_iv, certificado_auth_tag")
-    .eq("user_id", user.id)
     .single();
   if (prestadorError || !prestador || !prestador.certificado_pem_criptografado) {
     return erro("Prestador ou certificado não encontrado.", 404);

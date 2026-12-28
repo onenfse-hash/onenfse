@@ -14,7 +14,6 @@ export default async function NotasPage() {
   const { data: prestador } = await supabase
     .from("prestadores")
     .select("id")
-    .eq("user_id", user.id)
     .maybeSingle();
   if (!prestador) redirect("/onboarding");
 

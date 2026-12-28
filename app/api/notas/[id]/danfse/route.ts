@@ -25,7 +25,6 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   const { data: prestador, error: prestadorError } = await supabase
     .from("prestadores")
     .select("id, razao_social, cnpj, inscricao_municipal, ambiente")
-    .eq("user_id", user.id)
     .single();
   if (prestadorError || !prestador) {
     return erro("Prestador não encontrado.", 404);
