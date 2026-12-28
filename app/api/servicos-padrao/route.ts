@@ -18,6 +18,30 @@ function erro(mensagem: string, status: number) {
   return NextResponse.json({ erro: mensagem }, { status });
 }
 
+// Padrões do XSD oficial da NFS-e Nacional (TSCodTribNac, TCCodTribMun,
+// TSCodNBS, TSCodMunIBGE) - validar aqui evita que o erro só apareça depois
+// de ir até a Sefin (E1235, "Pattern constraint failed").
+function validarFormatosServicoPadrao(body: {
+  readonly codigoTributacaoNacional: string;
+  readonly codigoTributacaoMunicipal?: string;
+  readonly codigoNBS?: string;
+  readonly codigoMunicipioPrestacao?: string;
+}): string | null {
+  if (!/^\d{6}$/.test(body.codigoTributacaoNacional)) {
+    return "Código de tributação nacional deve ter exatamente 6 dígitos numéricos.";
+  }
+  if (body.codigoTributacaoMunicipal && !/^\d{3}$/.test(body.codigoTributacaoMunicipal)) {
+    return "Código de tributação municipal deve ter exatamente 3 dígitos numéricos.";
+  }
+  if (body.codigoNBS && !/^\d{9}$/.test(body.codigoNBS)) {
+    return "Código NBS deve ter exatamente 9 dígitos numéricos.";
+  }
+  if (body.codigoMunicipioPrestacao && !/^\d{7}$/.test(body.codigoMunicipioPrestacao)) {
+    return "Código IBGE do município de prestação deve ter exatamente 7 dígitos numéricos.";
+  }
+  return null;
+}
+
 export async function GET() {
   const supabase = await createClient();
   const {
@@ -67,6 +91,10 @@ export async function POST(request: Request) {
 
   if (!body.nome || !body.codigoTributacaoNacional || !body.historicoPadrao) {
     return erro("Informe nome, código de tributação nacional e histórico padrão.", 400);
+  }
+  const erroFormato = validarFormatosServicoPadrao(body);
+  if (erroFormato) {
+    return erro(erroFormato, 400);
   }
 
   const { data: prestador, error: prestadorError } = await supabase

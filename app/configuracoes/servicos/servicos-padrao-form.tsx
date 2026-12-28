@@ -159,20 +159,32 @@ export function ServicosPadraoForm({ servicosIniciais }: Props) {
             onChange={(e) => setCodigoTributacaoNacional(e.target.value)}
             className="rounded border border-neutral-300 px-3 py-2"
           />
-          <span className="text-xs text-neutral-400">6 dígitos numéricos (LC 116/2003)</span>
+          <span className="text-xs text-neutral-400">
+            6 dígitos numéricos (LC 116/2003) — ex: 170202 para o item 17.02.02
+          </span>
         </div>
-        <input
-          placeholder="Código de tributação municipal (opcional)"
-          value={codigoTributacaoMunicipal}
-          onChange={(e) => setCodigoTributacaoMunicipal(e.target.value)}
-          className="rounded border border-neutral-300 px-3 py-2"
-        />
-        <input
-          placeholder="Código NBS (opcional)"
-          value={codigoNBS}
-          onChange={(e) => setCodigoNBS(e.target.value)}
-          className="rounded border border-neutral-300 px-3 py-2"
-        />
+        <div className="flex flex-col gap-1">
+          <input
+            placeholder="Código de tributação municipal (opcional)"
+            value={codigoTributacaoMunicipal}
+            onChange={(e) => setCodigoTributacaoMunicipal(e.target.value)}
+            className="rounded border border-neutral-300 px-3 py-2"
+          />
+          <span className="text-xs text-neutral-400">
+            Só os últimos 3 dígitos do código complementar do seu município — se o portal da
+            prefeitura mostra "17.02.02.001", aqui é só "001" (os 6 primeiros já vão no campo
+            acima)
+          </span>
+        </div>
+        <div className="flex flex-col gap-1">
+          <input
+            placeholder="Código NBS (opcional)"
+            value={codigoNBS}
+            onChange={(e) => setCodigoNBS(e.target.value)}
+            className="rounded border border-neutral-300 px-3 py-2"
+          />
+          <span className="text-xs text-neutral-400">9 dígitos numéricos (Anexo B)</span>
+        </div>
         <div className="flex flex-col gap-1">
           <input
             placeholder="Código IBGE do município de prestação (opcional)"
@@ -181,7 +193,7 @@ export function ServicosPadraoForm({ servicosIniciais }: Props) {
             className="rounded border border-neutral-300 px-3 py-2"
           />
           <span className="text-xs text-neutral-400">
-            Deixe em branco se o serviço é prestado no município da sede
+            7 dígitos numéricos — deixe em branco se o serviço é prestado no município da sede
           </span>
         </div>
         <label className="flex items-center gap-2 text-sm">

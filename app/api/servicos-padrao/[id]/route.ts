@@ -36,6 +36,20 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     return erro("JSON inválido no corpo da requisição.", 400);
   }
 
+  // Padrões do XSD oficial (TSCodTribNac, TCCodTribMun, TSCodNBS, TSCodMunIBGE).
+  if (body.codigoTributacaoNacional !== undefined && !/^\d{6}$/.test(body.codigoTributacaoNacional)) {
+    return erro("Código de tributação nacional deve ter exatamente 6 dígitos numéricos.", 400);
+  }
+  if (body.codigoTributacaoMunicipal && !/^\d{3}$/.test(body.codigoTributacaoMunicipal)) {
+    return erro("Código de tributação municipal deve ter exatamente 3 dígitos numéricos.", 400);
+  }
+  if (body.codigoNBS && !/^\d{9}$/.test(body.codigoNBS)) {
+    return erro("Código NBS deve ter exatamente 9 dígitos numéricos.", 400);
+  }
+  if (body.codigoMunicipioPrestacao && !/^\d{7}$/.test(body.codigoMunicipioPrestacao)) {
+    return erro("Código IBGE do município de prestação deve ter exatamente 7 dígitos numéricos.", 400);
+  }
+
   const atualizacao: Record<string, unknown> = {};
   if (body.nome !== undefined) atualizacao.nome = body.nome;
   if (body.codigoTributacaoNacional !== undefined) {
