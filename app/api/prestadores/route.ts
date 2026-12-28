@@ -125,7 +125,18 @@ export async function PATCH(request: Request) {
     atualizacao.percentual_total_tributos_sn = body.percentualTotalTributosSN ?? null;
   }
 
-  const { error: updateError } = await supabase.from("prestadores").update(atualizacao);
+  const { data: prestador, error: prestadorError } = await supabase
+    .from("prestadores")
+    .select("id")
+    .maybeSingle();
+  if (prestadorError || !prestador) {
+    return erro("Prestador não encontrado para este usuário.", 404);
+  }
+
+  const { error: updateError } = await supabase
+    .from("prestadores")
+    .update(atualizacao)
+    .eq("id", prestador.id);
 
   if (updateError) {
     return erro(updateError.message, 500);
