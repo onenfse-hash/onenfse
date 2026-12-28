@@ -8,12 +8,21 @@ import type { DPS, IdentificadorPessoa, InfoPessoa, InfoPrestador, VDescCondInco
  * a Produção Restrita (homologação) rejeita "1.01" com E1235 ("Falha no
  * esquema XML do DF-e... Pattern constraint failed") - ela já migrou para o
  * leiaute 1.02 da NT SE/CGNFS-e 009 (XSD de 2026-12-08). Produção (ambiente
- * real) aparentemente ainda está em 1.01 nesta mesma data - mas isso é uma
- * transição ativa do governo, então RE-VERIFIQUE antes de emitir em
- * produção (pode já ter mudado quando você ler isto).
+ * real) ainda está no XSD oficial v1.01 publicado em 2026-02-09 - CONFIRMADO
+ * empiricamente em 2026-12-28 (E1235 ao tentar enviar finNFSe/indDest, que
+ * não existem nesse XSD). Isso é uma transição ativa do governo, então
+ * RE-VERIFIQUE antes de emitir (pode já ter mudado quando você ler isto).
  */
 function versaoDpsPara(ambiente: "homologacao" | "producao"): string {
   return ambiente === "homologacao" ? "1.02" : "1.01";
+}
+
+/**
+ * finNFSe e indDest só existem no leiaute 1.02 (NT 009), que por ora só a
+ * homologação adotou - ver nota acima e o comentário em types.ts/InfDPS.
+ */
+function usaLeiaute102(ambiente: "homologacao" | "producao"): boolean {
+  return ambiente === "homologacao";
 }
 
 export interface PrestadorInput {
@@ -102,14 +111,16 @@ export function buildDps(params: BuildDpsParams): DPS {
       nDPS: params.numeroDps,
       dCompet: params.dataCompetencia,
       tpEmit: TipoEmitenteDps.Prestador,
-      finNFSe: FinalidadeNFSe.Regular,
+      ...(usaLeiaute102(params.ambiente) ? { finNFSe: FinalidadeNFSe.Regular } : {}),
       cLocEmi: params.prestador.codigoMunicipio,
       prest,
       ...(toma ? { toma } : {}),
       // TODO: quando não houver tomador, revisar se TomadorEhDestinatario
       // ainda é o valor certo, ou se precisa de "dest" próprio (Reforma
       // Tributária) - não confirmado empiricamente ainda.
-      indDest: IndicadorDestinatario.TomadorEhDestinatario,
+      ...(usaLeiaute102(params.ambiente)
+        ? { indDest: IndicadorDestinatario.TomadorEhDestinatario }
+        : {}),
       serv: {
         cLocPrestacao: params.codigoMunicipioPrestacao ?? params.prestador.codigoMunicipio,
         cServ: {

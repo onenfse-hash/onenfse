@@ -67,9 +67,15 @@ export enum TipoRetISSQN {
   RetidoPeloIntermediario = "3",
 }
 
+/**
+ * CORRIGIDO em 2026-12-28: o XSD oficial (TSTipoIndTotTrib) só tem UMA
+ * enumeração válida, "0" ("valor fixo igual a zero... não informar nenhum
+ * valor estimado para os tributos, Decreto 8.264/2014") - não existe opção
+ * "Sim"/"1". O valor anterior ("2") nunca foi válido - teria dado E1235 na
+ * primeira emissão fora do Simples Nacional.
+ */
 export enum IndicadorTotalTributos {
-  Sim = "1",
-  Nao = "2",
+  Nao = "0",
 }
 
 export enum JustificativaCancelamento {

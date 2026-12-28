@@ -50,11 +50,11 @@ function buildInfDPS(inf: InfDPS): object {
     nDPS: inf.nDPS,
     dCompet: formatDate(inf.dCompet),
     tpEmit: inf.tpEmit,
-    finNFSe: inf.finNFSe,
+    ...onlyDefined("finNFSe", inf.finNFSe),
     cLocEmi: inf.cLocEmi,
     prest: buildInfoPrestador(inf.prest),
     ...onlyDefined("toma", inf.toma && buildInfoPessoa(inf.toma)),
-    indDest: inf.indDest,
+    ...onlyDefined("indDest", inf.indDest),
     serv: buildServ(inf.serv),
     valores: buildInfoValores(inf.valores),
   };

@@ -60,6 +60,17 @@ describe("buildDpsXml", () => {
     expect(xml).toContain("<indDest>0</indDest>");
   });
 
+  it("REGRESSAO: NAO emite finNFSe/indDest em producao - XSD oficial v1.01 nao tem esses campos em infDPS (E1235 real em 2026-12-28)", () => {
+    const dps = buildDps({
+      ...montarDpsBase(),
+      ambiente: "producao",
+      dataCompetencia: new Date(Date.UTC(2026, 11, 1)),
+    });
+    const xml = buildDpsXml(dps);
+    expect(xml).not.toContain("finNFSe");
+    expect(xml).not.toContain("indDest");
+  });
+
   it("REGRESSAO: dCompet nao deve vazar para o dia seguinte perto da virada UTC", () => {
     // Bug real corrigido: horario escolhido de propósito perto da virada do
     // dia em UTC (Brasilia = UTC-3), onde o erro aparecia.

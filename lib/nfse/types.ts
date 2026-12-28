@@ -105,13 +105,18 @@ export interface InfDPS {
   readonly nDPS: string;
   readonly dCompet: Date;
   readonly tpEmit: TipoEmitenteDps;
-  /** Leiaute 1.02 (NT 009) - obrigatório em infDPS, antes de cLocEmi. */
-  readonly finNFSe: FinalidadeNFSe;
+  /**
+   * Leiaute 1.02 (NT 009), ainda não adotado pela produção real - CONFIRMADO
+   * empiricamente em 2026-12-28 (E1235): o XSD oficial v1.01 (produção) não
+   * tem finNFSe em infDPS (só existe dentro do bloco opcional IBSCBS/Reforma
+   * Tributária). Omitir quando ambiente=producao - ver dps-builder.ts.
+   */
+  readonly finNFSe?: FinalidadeNFSe;
   readonly cLocEmi: string;
   readonly prest: InfoPrestador;
   readonly toma?: InfoPessoa;
-  /** Leiaute 1.02 (NT 009) - obrigatório em infDPS, entre toma e serv. */
-  readonly indDest: IndicadorDestinatario;
+  /** Leiaute 1.02 (NT 009) - mesma ressalva de finNFSe acima. */
+  readonly indDest?: IndicadorDestinatario;
   readonly serv: Serv;
   readonly valores: InfoValores;
 }
