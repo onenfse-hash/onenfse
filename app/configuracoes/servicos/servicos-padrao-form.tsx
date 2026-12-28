@@ -19,63 +19,101 @@ interface Props {
   readonly servicosIniciais: readonly ServicoPadrao[];
 }
 
+const CAMPOS_VAZIOS = {
+  nome: "",
+  codigoTributacaoNacional: "",
+  codigoTributacaoMunicipal: "",
+  codigoNBS: "",
+  codigoMunicipioPrestacao: "",
+  retidoPeloTomador: false,
+  historicoPadrao: "",
+};
+
 export function ServicosPadraoForm({ servicosIniciais }: Props) {
   const [servicos, setServicos] = useState<readonly ServicoPadrao[]>(servicosIniciais);
+  const [editandoId, setEditandoId] = useState<string | null>(null);
 
-  const [nome, setNome] = useState("");
-  const [codigoTributacaoNacional, setCodigoTributacaoNacional] = useState("");
-  const [codigoTributacaoMunicipal, setCodigoTributacaoMunicipal] = useState("");
-  const [codigoNBS, setCodigoNBS] = useState("");
-  const [codigoMunicipioPrestacao, setCodigoMunicipioPrestacao] = useState("");
-  const [retidoPeloTomador, setRetidoPeloTomador] = useState(false);
-  const [historicoPadrao, setHistoricoPadrao] = useState("");
+  const [nome, setNome] = useState(CAMPOS_VAZIOS.nome);
+  const [codigoTributacaoNacional, setCodigoTributacaoNacional] = useState(
+    CAMPOS_VAZIOS.codigoTributacaoNacional,
+  );
+  const [codigoTributacaoMunicipal, setCodigoTributacaoMunicipal] = useState(
+    CAMPOS_VAZIOS.codigoTributacaoMunicipal,
+  );
+  const [codigoNBS, setCodigoNBS] = useState(CAMPOS_VAZIOS.codigoNBS);
+  const [codigoMunicipioPrestacao, setCodigoMunicipioPrestacao] = useState(
+    CAMPOS_VAZIOS.codigoMunicipioPrestacao,
+  );
+  const [retidoPeloTomador, setRetidoPeloTomador] = useState(CAMPOS_VAZIOS.retidoPeloTomador);
+  const [historicoPadrao, setHistoricoPadrao] = useState(CAMPOS_VAZIOS.historicoPadrao);
 
   const [erro, setErro] = useState<string | null>(null);
   const [carregando, setCarregando] = useState(false);
 
-  async function adicionar(e: FormEvent) {
+  function limparFormulario() {
+    setEditandoId(null);
+    setNome(CAMPOS_VAZIOS.nome);
+    setCodigoTributacaoNacional(CAMPOS_VAZIOS.codigoTributacaoNacional);
+    setCodigoTributacaoMunicipal(CAMPOS_VAZIOS.codigoTributacaoMunicipal);
+    setCodigoNBS(CAMPOS_VAZIOS.codigoNBS);
+    setCodigoMunicipioPrestacao(CAMPOS_VAZIOS.codigoMunicipioPrestacao);
+    setRetidoPeloTomador(CAMPOS_VAZIOS.retidoPeloTomador);
+    setHistoricoPadrao(CAMPOS_VAZIOS.historicoPadrao);
+  }
+
+  function editar(s: ServicoPadrao) {
+    setErro(null);
+    setEditandoId(s.id);
+    setNome(s.nome);
+    setCodigoTributacaoNacional(s.codigoTributacaoNacional);
+    setCodigoTributacaoMunicipal(s.codigoTributacaoMunicipal ?? "");
+    setCodigoNBS(s.codigoNBS ?? "");
+    setCodigoMunicipioPrestacao(s.codigoMunicipioPrestacao ?? "");
+    setRetidoPeloTomador(s.retidoPeloTomador);
+    setHistoricoPadrao(s.historicoPadrao);
+  }
+
+  async function salvar(e: FormEvent) {
     e.preventDefault();
     setErro(null);
     setCarregando(true);
-    const res = await fetch("/api/servicos-padrao", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({
-        nome,
-        codigoTributacaoNacional,
-        codigoTributacaoMunicipal: codigoTributacaoMunicipal || undefined,
-        codigoNBS: codigoNBS || undefined,
-        codigoMunicipioPrestacao: codigoMunicipioPrestacao || undefined,
-        retidoPeloTomador,
-        historicoPadrao,
-      }),
-    });
+    const corpo = {
+      nome,
+      codigoTributacaoNacional,
+      codigoTributacaoMunicipal: codigoTributacaoMunicipal || undefined,
+      codigoNBS: codigoNBS || undefined,
+      codigoMunicipioPrestacao: codigoMunicipioPrestacao || undefined,
+      retidoPeloTomador,
+      historicoPadrao,
+    };
+    const res = await fetch(
+      editandoId ? `/api/servicos-padrao/${editandoId}` : "/api/servicos-padrao",
+      {
+        method: editandoId ? "PATCH" : "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(corpo),
+      },
+    );
     setCarregando(false);
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
-      setErro(data.erro ?? "Falha ao criar o tipo de serviço.");
+      setErro(data.erro ?? "Falha ao salvar o tipo de serviço.");
       return;
     }
-    setServicos((atual) => [
-      ...atual,
-      {
-        id: data.id,
-        nome: data.nome,
-        codigoTributacaoNacional: data.codigo_tributacao_nacional,
-        codigoTributacaoMunicipal: data.codigo_tributacao_municipal,
-        codigoNBS: data.codigo_nbs,
-        codigoMunicipioPrestacao: data.codigo_municipio_prestacao,
-        retidoPeloTomador: data.retido_pelo_tomador,
-        historicoPadrao: data.historico_padrao,
-      },
-    ]);
-    setNome("");
-    setCodigoTributacaoNacional("");
-    setCodigoTributacaoMunicipal("");
-    setCodigoNBS("");
-    setCodigoMunicipioPrestacao("");
-    setRetidoPeloTomador(false);
-    setHistoricoPadrao("");
+    const salvo: ServicoPadrao = {
+      id: data.id,
+      nome: data.nome,
+      codigoTributacaoNacional: data.codigo_tributacao_nacional,
+      codigoTributacaoMunicipal: data.codigo_tributacao_municipal,
+      codigoNBS: data.codigo_nbs,
+      codigoMunicipioPrestacao: data.codigo_municipio_prestacao,
+      retidoPeloTomador: data.retido_pelo_tomador,
+      historicoPadrao: data.historico_padrao,
+    };
+    setServicos((atual) =>
+      editandoId ? atual.map((s) => (s.id === editandoId ? salvo : s)) : [...atual, salvo],
+    );
+    limparFormulario();
   }
 
   async function remover(id: string) {
@@ -87,6 +125,7 @@ export function ServicosPadraoForm({ servicosIniciais }: Props) {
       return;
     }
     setServicos((atual) => atual.filter((s) => s.id !== id));
+    if (editandoId === id) limparFormulario();
   }
 
   return (
@@ -128,13 +167,18 @@ export function ServicosPadraoForm({ servicosIniciais }: Props) {
                 </span>
                 <span className="text-neutral-400">{s.historicoPadrao}</span>
               </div>
-              <button
-                type="button"
-                onClick={() => remover(s.id)}
-                className="text-sm text-red-600"
-              >
-                Remover
-              </button>
+              <div className="flex shrink-0 flex-col items-end gap-1">
+                <button type="button" onClick={() => editar(s)} className="text-sm text-blue-600">
+                  Editar
+                </button>
+                <button
+                  type="button"
+                  onClick={() => remover(s.id)}
+                  className="text-sm text-red-600"
+                >
+                  Remover
+                </button>
+              </div>
             </li>
           ))}
         </ul>
@@ -142,8 +186,10 @@ export function ServicosPadraoForm({ servicosIniciais }: Props) {
         <p className="text-sm text-neutral-500">Nenhum tipo de serviço cadastrado ainda.</p>
       )}
 
-      <form onSubmit={adicionar} className="flex flex-col gap-3 border-t border-neutral-200 pt-4">
-        <h2 className="text-sm font-medium text-neutral-500">Novo tipo de serviço</h2>
+      <form onSubmit={salvar} className="flex flex-col gap-3 border-t border-neutral-200 pt-4">
+        <h2 className="text-sm font-medium text-neutral-500">
+          {editandoId ? "Editar tipo de serviço" : "Novo tipo de serviço"}
+        </h2>
         <input
           required
           placeholder="Nome (ex: Consultoria)"
@@ -213,13 +259,24 @@ export function ServicosPadraoForm({ servicosIniciais }: Props) {
           className="rounded border border-neutral-300 px-3 py-2"
         />
         {erro && <p className="text-sm text-red-600">{erro}</p>}
-        <button
-          type="submit"
-          disabled={carregando}
-          className="rounded bg-neutral-900 px-3 py-2 text-white disabled:opacity-50"
-        >
-          {carregando ? "Salvando..." : "Adicionar tipo de serviço"}
-        </button>
+        <div className="flex gap-2">
+          <button
+            type="submit"
+            disabled={carregando}
+            className="flex-1 rounded bg-neutral-900 px-3 py-2 text-white disabled:opacity-50"
+          >
+            {carregando ? "Salvando..." : editandoId ? "Salvar alterações" : "Adicionar tipo de serviço"}
+          </button>
+          {editandoId ? (
+            <button
+              type="button"
+              onClick={limparFormulario}
+              className="rounded border border-neutral-300 px-3 py-2 text-neutral-700"
+            >
+              Cancelar
+            </button>
+          ) : null}
+        </div>
       </form>
     </main>
   );
