@@ -68,11 +68,19 @@ export async function POST(request: Request) {
     .single();
 
   if (insertError || !data) {
+    if (insertError?.code === "23505") {
+      return erro(
+        "Esse CNPJ já está cadastrado em outra conta. Entre com a conta usada no cadastro original, ou entre em contato se perdeu o acesso a ela.",
+        409,
+      );
+    }
     return erro(insertError?.message ?? "Falha ao criar o prestador.", 500);
   }
 
   return NextResponse.json({ id: data.id });
 }
+
+const AMBIENTES_VALIDOS = new Set(["homologacao", "producao"]);
 
 interface AtualizarPrestadorBody {
   readonly inscricaoMunicipal?: string;
@@ -80,6 +88,7 @@ interface AtualizarPrestadorBody {
   readonly codigoServicoPadrao?: string;
   readonly aliquotaIssPadrao?: number;
   readonly percentualTotalTributosSN?: number;
+  readonly ambiente?: string;
 }
 
 export async function PATCH(request: Request) {
@@ -102,8 +111,14 @@ export async function PATCH(request: Request) {
   if (body.regimeTributario !== undefined && !REGIMES_VALIDOS.has(body.regimeTributario)) {
     return erro("Regime tributário inválido.", 400);
   }
+  if (body.ambiente !== undefined && !AMBIENTES_VALIDOS.has(body.ambiente)) {
+    return erro("Ambiente inválido.", 400);
+  }
 
   const atualizacao: Record<string, unknown> = {};
+  if (body.ambiente !== undefined) {
+    atualizacao.ambiente = body.ambiente;
+  }
   if (body.inscricaoMunicipal !== undefined) {
     atualizacao.inscricao_municipal = body.inscricaoMunicipal || null;
   }

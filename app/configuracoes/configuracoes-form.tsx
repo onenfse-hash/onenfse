@@ -18,6 +18,7 @@ interface Props {
   readonly codigoServicoPadrao: string;
   readonly aliquotaIssPadrao: string;
   readonly percentualTotalTributosSN: string;
+  readonly ambiente: string;
 }
 
 export function ConfiguracoesForm(props: Props) {
@@ -26,12 +27,15 @@ export function ConfiguracoesForm(props: Props) {
   const [codigoServicoPadrao, setCodigoServicoPadrao] = useState(props.codigoServicoPadrao);
   const [aliquotaIssPadrao, setAliquotaIssPadrao] = useState(props.aliquotaIssPadrao);
   const [percentualSN, setPercentualSN] = useState(props.percentualTotalTributosSN);
+  const [ambiente, setAmbiente] = useState(props.ambiente);
+  const [confirmaProducao, setConfirmaProducao] = useState(false);
 
   const [erro, setErro] = useState<string | null>(null);
   const [salvo, setSalvo] = useState(false);
   const [carregando, setCarregando] = useState(false);
 
   const isSimples = regimeTributario.startsWith("simples_nacional");
+  const vaiLigarProducao = ambiente === "producao" && props.ambiente !== "producao";
 
   async function salvar(e: FormEvent) {
     e.preventDefault();
@@ -47,6 +51,7 @@ export function ConfiguracoesForm(props: Props) {
         codigoServicoPadrao: codigoServicoPadrao || undefined,
         aliquotaIssPadrao: aliquotaIssPadrao ? Number(aliquotaIssPadrao) : undefined,
         percentualTotalTributosSN: percentualSN ? Number(percentualSN) : undefined,
+        ambiente,
       }),
     });
     setCarregando(false);
@@ -132,12 +137,42 @@ export function ConfiguracoesForm(props: Props) {
           </div>
         )}
 
+        <div className="flex flex-col gap-2 rounded border border-amber-300 bg-amber-50 p-3">
+          <label className="text-sm font-medium text-neutral-700">Ambiente de emissão</label>
+          <select
+            value={ambiente}
+            onChange={(e) => {
+              setAmbiente(e.target.value);
+              setConfirmaProducao(false);
+            }}
+            className="rounded border border-neutral-300 px-3 py-2"
+          >
+            <option value="homologacao">Homologação (testes, sem validade fiscal)</option>
+            <option value="producao">Produção (notas reais, com validade fiscal)</option>
+          </select>
+          {vaiLigarProducao ? (
+            <label className="flex items-start gap-2 text-xs text-amber-800">
+              <input
+                type="checkbox"
+                checked={confirmaProducao}
+                onChange={(e) => setConfirmaProducao(e.target.checked)}
+                className="mt-0.5"
+              />
+              Entendo que, em produção, as NFS-e emitidas são reais e têm validade fiscal e jurídica.
+            </label>
+          ) : (
+            <span className="text-xs text-neutral-500">
+              Em homologação, as notas emitidas são de teste e não têm validade fiscal.
+            </span>
+          )}
+        </div>
+
         {erro && <p className="text-sm text-red-600">{erro}</p>}
         {salvo && <p className="text-sm text-green-600">Configurações salvas.</p>}
 
         <button
           type="submit"
-          disabled={carregando}
+          disabled={carregando || (vaiLigarProducao && !confirmaProducao)}
           className="rounded bg-neutral-900 px-3 py-2 text-white disabled:opacity-50"
         >
           {carregando ? "Salvando..." : "Salvar"}
