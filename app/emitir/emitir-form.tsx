@@ -25,10 +25,9 @@ interface Props {
   readonly tomadores: readonly Tomador[];
   readonly servicos: readonly ServicoPadrao[];
   readonly nomeEmpresa: string;
-  readonly mostrarTrocarEmpresa: boolean;
 }
 
-export function EmitirForm({ tomadores, servicos, nomeEmpresa, mostrarTrocarEmpresa }: Props) {
+export function EmitirForm({ tomadores, servicos, nomeEmpresa }: Props) {
   const [tomadorId, setTomadorId] = useState(tomadores[0]?.id ?? "");
   const [usarNovoTomador, setUsarNovoTomador] = useState(tomadores.length === 0);
   const [novoTomadorDoc, setNovoTomadorDoc] = useState("");
@@ -160,7 +159,7 @@ export function EmitirForm({ tomadores, servicos, nomeEmpresa, mostrarTrocarEmpr
             </>
           }
         />
-        <EmpresaAtualBar nome={nomeEmpresa} mostrarTrocar={mostrarTrocarEmpresa} />
+        <EmpresaAtualBar nome={nomeEmpresa} />
 
         <div className="flex flex-col gap-6">
           <section className="flex flex-col gap-3">

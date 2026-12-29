@@ -27,7 +27,6 @@ export default async function ConfiguracoesPage() {
   return (
     <ConfiguracoesForm
       nomeEmpresa={atual.razao_social}
-      mostrarTrocarEmpresa={lista.length > 1}
       inscricaoMunicipal={prestador.inscricao_municipal ?? ""}
       regimeTributario={prestador.regime_tributario}
       aliquotaIssPadrao={prestador.aliquota_iss_padrao?.toString() ?? ""}

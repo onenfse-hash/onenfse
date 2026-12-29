@@ -17,7 +17,6 @@ interface ServicoPadrao {
 
 interface Props {
   readonly nomeEmpresa: string;
-  readonly mostrarTrocarEmpresa: boolean;
   readonly servicosIniciais: readonly ServicoPadrao[];
 }
 
@@ -31,7 +30,7 @@ const CAMPOS_VAZIOS = {
   historicoPadrao: "",
 };
 
-export function ServicosPadraoForm({ servicosIniciais, nomeEmpresa, mostrarTrocarEmpresa }: Props) {
+export function ServicosPadraoForm({ servicosIniciais, nomeEmpresa }: Props) {
   const [servicos, setServicos] = useState<readonly ServicoPadrao[]>(servicosIniciais);
   const [editandoId, setEditandoId] = useState<string | null>(null);
 
@@ -142,7 +141,7 @@ export function ServicosPadraoForm({ servicosIniciais, nomeEmpresa, mostrarTroca
             </>
           }
         />
-        <EmpresaAtualBar nome={nomeEmpresa} mostrarTrocar={mostrarTrocarEmpresa} />
+        <EmpresaAtualBar nome={nomeEmpresa} />
         <p className="mb-5 text-sm text-slate-500">
           Cada tipo empacota o código de tributação, local de prestação, retenção de ISS e um
           histórico (descrição) padrão. Na emissão, escolha um tipo e ainda pode editar a descrição

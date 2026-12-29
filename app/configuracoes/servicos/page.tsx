@@ -23,7 +23,6 @@ export default async function ServicosPadraoPage() {
   return (
     <ServicosPadraoForm
       nomeEmpresa={atual.razao_social}
-      mostrarTrocarEmpresa={lista.length > 1}
       servicosIniciais={(servicos ?? []).map((s) => ({
         id: s.id,
         nome: s.nome,

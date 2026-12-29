@@ -38,7 +38,7 @@ export default async function NotasPage() {
             </>
           }
         />
-        <EmpresaAtualBar nome={atual.razao_social} mostrarTrocar={lista.length > 1} />
+        <EmpresaAtualBar nome={atual.razao_social} />
 
         <form
           method="get"

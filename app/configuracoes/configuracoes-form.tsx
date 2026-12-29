@@ -20,7 +20,6 @@ const REG_AP_TRIB_SN = [
 
 interface Props {
   readonly nomeEmpresa: string;
-  readonly mostrarTrocarEmpresa: boolean;
   readonly inscricaoMunicipal: string;
   readonly regimeTributario: string;
   readonly aliquotaIssPadrao: string;
@@ -108,7 +107,7 @@ export function ConfiguracoesForm(props: Props) {
             </>
           }
         />
-        <EmpresaAtualBar nome={props.nomeEmpresa} mostrarTrocar={props.mostrarTrocarEmpresa} />
+        <EmpresaAtualBar nome={props.nomeEmpresa} />
         <p className="mb-5 text-sm text-slate-500">Esses dados podem ser alterados quando quiser.</p>
 
         <NavLink href="/configuracoes/servicos">

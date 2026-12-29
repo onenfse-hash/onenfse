@@ -39,7 +39,6 @@ export default async function EmitirPage() {
   return (
     <EmitirForm
       nomeEmpresa={atual.razao_social}
-      mostrarTrocarEmpresa={lista.length > 1}
       tomadores={tomadores ?? []}
       servicos={(servicos ?? []).map((s) => ({
         id: s.id,

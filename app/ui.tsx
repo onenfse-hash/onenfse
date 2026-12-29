@@ -25,30 +25,22 @@ export function PageHeader({
   readonly nav?: ReactNode;
 }) {
   return (
-    <div className="mb-7 flex items-center justify-between gap-4">
+    <div className="mb-7 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
       <h1 className="text-2xl font-bold tracking-tight text-slate-900">{title}</h1>
-      {nav ? <div className="flex items-center gap-4">{nav}</div> : null}
+      {nav ? <div className="flex flex-wrap items-center gap-x-4 gap-y-2">{nav}</div> : null}
     </div>
   );
 }
 
-export function EmpresaAtualBar({
-  nome,
-  mostrarTrocar = false,
-}: {
-  readonly nome: string;
-  readonly mostrarTrocar?: boolean;
-}) {
+export function EmpresaAtualBar({ nome }: { readonly nome: string }) {
   return (
     <div className="mb-6 flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm">
       <span className="truncate text-slate-600">
         <span className="text-slate-400">Empresa:</span> <span className="font-semibold text-slate-900">{nome}</span>
       </span>
-      {mostrarTrocar ? (
-        <Link href="/empresas" className="shrink-0 font-semibold text-indigo-600 hover:text-indigo-700">
-          Trocar
-        </Link>
-      ) : null}
+      <Link href="/empresas" className="shrink-0 font-semibold text-indigo-600 hover:text-indigo-700">
+        Empresas
+      </Link>
     </div>
   );
 }
