@@ -35,7 +35,7 @@ export async function POST(request: Request) {
 
   const { data: prestador, error: prestadorError } = await supabase
     .from("prestadores")
-    .select("id, plano_liberado")
+    .select("id, cnpj, plano_liberado")
     .maybeSingle();
   if (prestadorError || !prestador) {
     return erro("Prestador não encontrado para este usuário.", 404);
@@ -45,13 +45,31 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: true, planoLiberado: true });
   }
 
-  // Resgate atômico via RLS (ver migração 0008): só afeta a linha se ela
-  // ainda não tiver sido resgatada por ninguém.
+  // Checagem prévia só pra dar uma mensagem melhor (CNPJ errado vs código
+  // inexistente/já usado) - o resgate de verdade (abaixo) revalida tudo nas
+  // mesmas condições, então essa checagem não é uma brecha de corrida.
+  const { data: codigoRow } = await supabase
+    .from("codigos_acesso")
+    .select("cnpj_alvo")
+    .eq("codigo", codigo)
+    .is("prestador_id", null)
+    .maybeSingle();
+  if (!codigoRow) {
+    return erro("Código inválido ou já utilizado.", 400);
+  }
+  if (codigoRow.cnpj_alvo && codigoRow.cnpj_alvo !== prestador.cnpj) {
+    return erro("Esse código foi emitido para outro CNPJ.", 400);
+  }
+
+  // Resgate atômico via RLS (ver migrações 0008-0010): só afeta a linha se
+  // ela ainda não tiver sido resgatada por ninguém E (sem cnpj_alvo OU o
+  // cnpj_alvo bater com o CNPJ deste prestador).
   const { data: resgatado, error: resgateError } = await supabase
     .from("codigos_acesso")
     .update({ prestador_id: prestador.id, ativado_em: new Date().toISOString() })
     .eq("codigo", codigo)
     .is("prestador_id", null)
+    .or(`cnpj_alvo.is.null,cnpj_alvo.eq.${prestador.cnpj}`)
     .select("id")
     .maybeSingle();
 

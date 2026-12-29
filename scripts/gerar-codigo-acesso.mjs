@@ -1,9 +1,20 @@
-// Gera um novo código de acesso e insere em `codigos_acesso` (ainda sem
-// prestador_id - vira "resgatável" por quem o receber, em Configurações).
-// Uso: node scripts/gerar-codigo-acesso.mjs
+// Gera um novo código de acesso travado a um CNPJ específico - só a empresa
+// com esse CNPJ consegue resgatar (ver migração 0011).
+// Uso: node scripts/gerar-codigo-acesso.mjs <cnpj>
 import { createClient } from "@supabase/supabase-js";
 import crypto from "crypto";
 import fs from "fs";
+
+const cnpjArg = process.argv[2];
+if (!cnpjArg) {
+  console.error("Uso: node scripts/gerar-codigo-acesso.mjs <cnpj>");
+  process.exit(1);
+}
+const cnpj = cnpjArg.replace(/\D/g, "");
+if (cnpj.length !== 14) {
+  console.error(`CNPJ inválido (esperado 14 dígitos, recebido "${cnpjArg}" -> "${cnpj}").`);
+  process.exit(1);
+}
 
 const env = Object.fromEntries(
   fs
@@ -27,10 +38,10 @@ function bloco(tamanho) {
 }
 const codigo = `ONENFSE-${bloco(4)}-${bloco(4)}`;
 
-const { error } = await admin.from("codigos_acesso").insert({ codigo });
+const { error } = await admin.from("codigos_acesso").insert({ codigo, cnpj_alvo: cnpj });
 if (error) {
   console.error("ERRO ao gerar código:", error.message);
   process.exit(1);
 }
 
-console.log("Código gerado:", codigo);
+console.log("Código gerado:", codigo, "(travado ao CNPJ", cnpj, ")");
