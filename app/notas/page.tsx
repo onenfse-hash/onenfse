@@ -40,6 +40,38 @@ export default async function NotasPage() {
         </div>
       </div>
 
+      <form
+        method="get"
+        action="/api/notas/exportar"
+        className="flex flex-wrap items-end gap-2 rounded border border-neutral-200 p-3"
+      >
+        <div className="flex flex-col gap-1">
+          <label className="text-xs text-neutral-500" htmlFor="inicio">
+            De
+          </label>
+          <input
+            type="date"
+            id="inicio"
+            name="inicio"
+            className="rounded border border-neutral-300 px-2 py-1 text-sm"
+          />
+        </div>
+        <div className="flex flex-col gap-1">
+          <label className="text-xs text-neutral-500" htmlFor="fim">
+            Até
+          </label>
+          <input
+            type="date"
+            id="fim"
+            name="fim"
+            className="rounded border border-neutral-300 px-2 py-1 text-sm"
+          />
+        </div>
+        <button type="submit" className="rounded bg-neutral-900 px-3 py-1.5 text-sm text-white">
+          Exportar (Excel/CSV)
+        </button>
+      </form>
+
       {!notas || notas.length === 0 ? (
         <p className="text-sm text-neutral-500">Nenhuma nota emitida ainda.</p>
       ) : (

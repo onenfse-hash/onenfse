@@ -119,6 +119,12 @@ export function EmitirForm({ tomadores, servicos }: Props) {
         >
           Emitir outra
         </button>
+        <div className="flex items-center gap-3">
+          <Link href="/notas" className="text-sm text-blue-600">
+            Ver notas
+          </Link>
+          <LogoutButton />
+        </div>
       </main>
     );
   }
