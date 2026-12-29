@@ -12,7 +12,7 @@ export default async function ConfiguracoesPage() {
   const { data: prestador } = await supabase
     .from("prestadores")
     .select(
-      "inscricao_municipal, regime_tributario, aliquota_iss_padrao, percentual_total_tributos_sn, ambiente",
+      "inscricao_municipal, regime_tributario, aliquota_iss_padrao, percentual_total_tributos_sn, ambiente, reg_ap_trib_sn, plano_liberado",
     )
     .maybeSingle();
 
@@ -25,6 +25,8 @@ export default async function ConfiguracoesPage() {
       aliquotaIssPadrao={prestador.aliquota_iss_padrao?.toString() ?? ""}
       percentualTotalTributosSN={prestador.percentual_total_tributos_sn?.toString() ?? ""}
       ambiente={prestador.ambiente}
+      regApTribSN={prestador.reg_ap_trib_sn}
+      planoLiberado={prestador.plano_liberado}
     />
   );
 }

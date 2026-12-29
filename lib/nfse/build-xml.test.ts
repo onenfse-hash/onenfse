@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { buildDpsXml } from "./build-xml";
 import { buildDps } from "./dps-builder";
+import { RegimeApuracaoSimplesNacional } from "./enums";
 
 function montarDpsBase() {
   return {
@@ -106,6 +107,26 @@ describe("buildDpsXml", () => {
     expect(cServBlock).toContain("<cTribMun>9999</cTribMun>");
     expect(cServBlock).toContain("<cNBS>123456</cNBS>");
     expect(cServBlock.indexOf("xDescServ")).toBeLessThan(cServBlock.indexOf("cNBS"));
+  });
+
+  it("regApTribSN configurado no prestador aparece em regTrib (Simples Nacional)", () => {
+    const dps = buildDps({
+      ...montarDpsBase(),
+      prestador: {
+        cnpj: "56071476000178",
+        razaoSocial: "Empresa SN Teste",
+        codigoMunicipio: "3304557",
+        regime: "simples_nacional_me_epp",
+        regApTribSN: RegimeApuracaoSimplesNacional.FederalPeloSNMunicipalFora,
+      },
+      tributacao: {
+        regime: "simples_nacional_me_epp",
+        issRetidoPeloTomador: false,
+        percentualTotalTributosSN: 6,
+      },
+      dataCompetencia: new Date(Date.UTC(2026, 11, 1)),
+    });
+    expect(buildDpsXml(dps)).toContain("<regApTribSN>2</regApTribSN>");
   });
 
   it("campos obrigatorios do servico e valores aparecem corretamente", () => {

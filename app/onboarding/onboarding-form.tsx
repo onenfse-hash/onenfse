@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
+import { Alert, Button, Card, Field, Input, PageShell, Select } from "@/app/ui";
 
 const REGIMES = [
   { value: "simples_nacional_mei", label: "Simples Nacional — MEI" },
@@ -19,6 +20,14 @@ interface PrestadorExistente {
 
 interface Props {
   readonly prestadorExistente: PrestadorExistente | null;
+}
+
+function StepLabel({ passo }: { readonly passo: 1 | 2 }) {
+  return (
+    <p className="mb-1 text-xs font-medium uppercase tracking-wide text-indigo-600">
+      Passo {passo} de 2
+    </p>
+  );
 }
 
 export function OnboardingForm({ prestadorExistente }: Props) {
@@ -84,101 +93,85 @@ export function OnboardingForm({ prestadorExistente }: Props) {
 
   if (etapa === "empresa") {
     return (
-      <main
-        key="empresa"
-        className="mx-auto flex min-h-screen max-w-md flex-col justify-center gap-4 px-4 py-8"
-      >
-        <h1 className="text-xl font-semibold">Cadastro da empresa</h1>
-        <p className="text-sm text-neutral-500">
-          Feito uma única vez. Outros dados (inscrição municipal, código de serviço, alíquota) ficam
-          em Configurações e podem ser preenchidos depois.
-        </p>
-        <form onSubmit={cadastrarEmpresa} className="flex flex-col gap-3">
-          <div className="flex flex-col gap-1">
-            <input
-              required
-              placeholder="CNPJ"
-              value={cnpj}
-              onChange={(e) => setCnpj(e.target.value)}
-              className="rounded border border-neutral-300 px-3 py-2"
-            />
-            <span className="text-xs text-neutral-400">14 dígitos numéricos, sem pontuação (ex: 12345678000190)</span>
-          </div>
-          <input
-            required
-            placeholder="Razão social"
-            value={razaoSocial}
-            onChange={(e) => setRazaoSocial(e.target.value)}
-            className="rounded border border-neutral-300 px-3 py-2"
-          />
-          <div className="flex flex-col gap-1">
-            <input
-              required
-              placeholder="Código IBGE do município"
-              value={codigoMunicipio}
-              onChange={(e) => setCodigoMunicipio(e.target.value)}
-              className="rounded border border-neutral-300 px-3 py-2"
-            />
-            <span className="text-xs text-neutral-400">7 dígitos numéricos (ex: 3550308 para São Paulo)</span>
-          </div>
-          <select
-            value={regimeTributario}
-            onChange={(e) => setRegimeTributario(e.target.value)}
-            className="rounded border border-neutral-300 px-3 py-2"
-          >
-            {REGIMES.map((r) => (
-              <option key={r.value} value={r.value}>
-                {r.label}
-              </option>
-            ))}
-          </select>
-          {erro && <p className="text-sm text-red-600">{erro}</p>}
-          <button
-            type="submit"
-            disabled={carregando}
-            className="rounded bg-neutral-900 px-3 py-2 text-white disabled:opacity-50"
-          >
-            {carregando ? "Salvando..." : "Continuar"}
-          </button>
-        </form>
-      </main>
+      <PageShell>
+        <Card>
+          <StepLabel passo={1} />
+          <h1 className="text-lg font-semibold tracking-tight text-slate-900">Cadastro da empresa</h1>
+          <p className="mt-2 mb-6 text-sm text-slate-500">
+            Feito uma única vez. Outros dados (inscrição municipal, código de serviço, alíquota)
+            ficam em Configurações e podem ser preenchidos depois.
+          </p>
+          <form onSubmit={cadastrarEmpresa} className="flex flex-col gap-4">
+            <Field hint="14 dígitos numéricos, sem pontuação (ex: 12345678000190)">
+              <Input required placeholder="CNPJ" value={cnpj} onChange={(e) => setCnpj(e.target.value)} />
+            </Field>
+            <Field>
+              <Input
+                required
+                placeholder="Razão social"
+                value={razaoSocial}
+                onChange={(e) => setRazaoSocial(e.target.value)}
+              />
+            </Field>
+            <Field hint="7 dígitos numéricos (ex: 3550308 para São Paulo)">
+              <Input
+                required
+                placeholder="Código IBGE do município"
+                value={codigoMunicipio}
+                onChange={(e) => setCodigoMunicipio(e.target.value)}
+              />
+            </Field>
+            <Field>
+              <Select value={regimeTributario} onChange={(e) => setRegimeTributario(e.target.value)}>
+                {REGIMES.map((r) => (
+                  <option key={r.value} value={r.value}>
+                    {r.label}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+            {erro && <Alert tone="error">{erro}</Alert>}
+            <Button type="submit" disabled={carregando}>
+              {carregando ? "Salvando..." : "Continuar"}
+            </Button>
+          </form>
+        </Card>
+      </PageShell>
     );
   }
 
   return (
-    <main
-      key="certificado"
-      className="mx-auto flex min-h-screen max-w-md flex-col justify-center gap-4 px-4 py-8"
-    >
-      <h1 className="text-xl font-semibold">Certificado digital A1</h1>
-      <p className="text-sm text-neutral-500">
-        Enviado uma única vez. A senha não é armazenada — só é usada agora, para extrair a chave e
-        o certificado.
-      </p>
-      <form onSubmit={enviarCertificado} className="flex flex-col gap-3">
-        <input
-          type="file"
-          accept=".pfx,.p12"
-          required
-          onChange={(e) => setArquivo(e.target.files?.[0] ?? null)}
-        />
-        <input
-          type="password"
-          placeholder="Senha do certificado"
-          value={senhaCertificado}
-          onChange={(e) => setSenhaCertificado(e.target.value)}
-          required
-          className="rounded border border-neutral-300 px-3 py-2"
-        />
-        {erro && <p className="text-sm text-red-600">{erro}</p>}
-        <button
-          type="submit"
-          disabled={carregando}
-          className="rounded bg-neutral-900 px-3 py-2 text-white disabled:opacity-50"
-        >
-          {carregando ? "Enviando..." : "Enviar certificado"}
-        </button>
-      </form>
-    </main>
+    <PageShell>
+      <Card>
+        <StepLabel passo={2} />
+        <h1 className="text-lg font-semibold tracking-tight text-slate-900">Certificado digital A1</h1>
+        <p className="mt-2 mb-6 text-sm text-slate-500">
+          Enviado uma única vez. A senha não é armazenada — só é usada agora, para extrair a chave e
+          o certificado.
+        </p>
+        <form onSubmit={enviarCertificado} className="flex flex-col gap-4">
+          <input
+            type="file"
+            accept=".pfx,.p12"
+            required
+            onChange={(e) => setArquivo(e.target.files?.[0] ?? null)}
+            className="text-sm text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-slate-100 file:px-3 file:py-2 file:text-sm file:font-medium file:text-slate-700 hover:file:bg-slate-200"
+          />
+          <Field>
+            <Input
+              type="password"
+              placeholder="Senha do certificado"
+              value={senhaCertificado}
+              onChange={(e) => setSenhaCertificado(e.target.value)}
+              required
+            />
+          </Field>
+          {erro && <Alert tone="error">{erro}</Alert>}
+          <Button type="submit" disabled={carregando}>
+            {carregando ? "Enviando..." : "Enviar certificado"}
+          </Button>
+        </form>
+      </Card>
+    </PageShell>
   );
 }

@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { Button, Select, Textarea } from "@/app/ui";
 
 const STATUS_LABEL: Record<string, string> = {
   rascunho: "Rascunho",
@@ -12,11 +13,11 @@ const STATUS_LABEL: Record<string, string> = {
 };
 
 const STATUS_CLASSE: Record<string, string> = {
-  rascunho: "bg-neutral-100 text-neutral-600",
+  rascunho: "bg-slate-100 text-slate-600",
   enviando: "bg-amber-100 text-amber-700",
-  autorizada: "bg-green-100 text-green-700",
+  autorizada: "bg-emerald-100 text-emerald-700",
   erro: "bg-red-100 text-red-700",
-  cancelada: "bg-neutral-200 text-neutral-500",
+  cancelada: "bg-slate-200 text-slate-500",
 };
 
 const MOTIVOS = [
@@ -52,6 +53,25 @@ export function NotaItem(props: NotaItemProps) {
   const [xMotivo, setXMotivo] = useState("");
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
+  const [reconciliando, setReconciliando] = useState(false);
+  const [mensagemReconciliacao, setMensagemReconciliacao] = useState<string | null>(null);
+
+  async function reconciliar() {
+    setReconciliando(true);
+    setMensagemReconciliacao(null);
+    const res = await fetch(`/api/notas/${props.id}/reconciliar`, { method: "POST" });
+    const data = await res.json().catch(() => ({}));
+    setReconciliando(false);
+    if (!res.ok) {
+      setMensagemReconciliacao(data.erro ?? "Falha ao verificar o status da nota.");
+      return;
+    }
+    if (data.status === "autorizada") {
+      router.refresh();
+      return;
+    }
+    setMensagemReconciliacao(data.mensagem ?? "Ainda sem retorno da Sefin.");
+  }
 
   async function cancelar() {
     if (xMotivo.trim().length < 15) {
@@ -76,84 +96,97 @@ export function NotaItem(props: NotaItemProps) {
   }
 
   return (
-    <li className="rounded border border-neutral-200 p-3">
+    <li className="rounded-xl border border-slate-200 p-4 transition hover:border-slate-300">
       <div className="flex items-start justify-between gap-2">
         <div>
-          <p className="font-medium">
+          <p className="font-medium text-slate-900">
             #{props.numeroDps} · {props.tomadorNome ?? "—"}
           </p>
-          <p className="text-sm text-neutral-500">{props.descricaoServico}</p>
-          <p className="text-xs text-neutral-400">{formatarData(props.createdAt)}</p>
+          <p className="text-sm text-slate-500">{props.descricaoServico}</p>
+          <p className="text-xs text-slate-400">{formatarData(props.createdAt)}</p>
         </div>
         <span
-          className={`shrink-0 rounded-full px-2 py-1 text-xs font-medium ${
-            STATUS_CLASSE[props.status] ?? "bg-neutral-100 text-neutral-600"
+          className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-medium ${
+            STATUS_CLASSE[props.status] ?? "bg-slate-100 text-slate-600"
           }`}
         >
           {STATUS_LABEL[props.status] ?? props.status}
         </span>
       </div>
 
-      <div className="mt-2 flex items-center justify-between text-sm">
-        <span className="font-medium">{formatarValor(props.valorServico)}</span>
+      <div className="mt-3 flex items-center justify-between text-sm">
+        <span className="font-medium text-slate-900">{formatarValor(props.valorServico)}</span>
         {props.chaveAcesso ? (
-          <span className="break-all text-xs text-neutral-400">{props.chaveAcesso}</span>
+          <span className="break-all text-xs text-slate-400">{props.chaveAcesso}</span>
         ) : null}
       </div>
 
       {props.status === "autorizada" ? (
-        <div className="mt-2 flex items-center gap-4">
+        <div className="mt-3 flex items-center gap-5">
           <a
             href={`/api/notas/${props.id}/danfse`}
             target="_blank"
             rel="noopener noreferrer"
-            className="text-sm text-blue-600"
+            className="text-sm font-medium text-indigo-600 hover:text-indigo-700"
           >
             Ver DANFSe (PDF)
           </a>
           <button
             type="button"
             onClick={() => setMostrarForm((v) => !v)}
-            className="text-sm text-red-600"
+            className="text-sm font-medium text-red-600 hover:text-red-700"
           >
             {mostrarForm ? "Fechar" : "Cancelar nota"}
           </button>
         </div>
       ) : null}
 
-      {mostrarForm ? (
-        <div className="mt-3 flex flex-col gap-2 rounded border border-red-200 bg-red-50 p-3">
-          <select
-            value={cMotivo}
-            onChange={(e) => setCMotivo(e.target.value)}
-            className="rounded border border-neutral-300 px-2 py-1 text-sm"
+      {props.status === "enviando" ? (
+        <div className="mt-3 flex flex-col gap-1">
+          <button
+            type="button"
+            onClick={reconciliar}
+            disabled={reconciliando}
+            className="self-start text-sm font-medium text-indigo-600 hover:text-indigo-700 disabled:opacity-50"
           >
+            {reconciliando ? "Verificando..." : "Verificar status na Sefin"}
+          </button>
+          {mensagemReconciliacao ? (
+            <p className="text-xs text-slate-500">{mensagemReconciliacao}</p>
+          ) : null}
+        </div>
+      ) : null}
+
+      {mostrarForm ? (
+        <div className="mt-3 flex flex-col gap-2 rounded-lg border border-red-200 bg-red-50 p-3">
+          <Select value={cMotivo} onChange={(e) => setCMotivo(e.target.value)} className="text-sm">
             {MOTIVOS.map((m) => (
               <option key={m.value} value={m.value}>
                 {m.label}
               </option>
             ))}
-          </select>
-          <textarea
+          </Select>
+          <Textarea
             value={xMotivo}
             onChange={(e) => setXMotivo(e.target.value)}
             placeholder="Descreva o motivo (mínimo 15 caracteres)"
             rows={2}
-            className="rounded border border-neutral-300 px-2 py-1 text-sm"
+            className="text-sm"
           />
           {erro ? <p className="text-xs text-red-600">{erro}</p> : null}
-          <button
+          <Button
             type="button"
+            variant="danger"
             onClick={cancelar}
             disabled={enviando}
-            className="self-start rounded bg-red-600 px-3 py-1.5 text-sm text-white disabled:opacity-50"
+            className="self-start px-3 py-1.5 text-sm"
           >
             {enviando ? "Cancelando..." : "Confirmar cancelamento"}
-          </button>
+          </Button>
         </div>
       ) : null}
 
-      {props.erroMensagem ? <p className="mt-1 text-xs text-red-600">{props.erroMensagem}</p> : null}
+      {props.erroMensagem ? <p className="mt-2 text-xs text-red-600">{props.erroMensagem}</p> : null}
     </li>
   );
 }

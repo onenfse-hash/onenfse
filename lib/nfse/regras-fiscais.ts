@@ -9,9 +9,13 @@ import {
 import type { InfoTributacao, RegTrib, TribFederal } from "./types";
 
 // Mapeamento regime -> RegTrib/InfoTributacao. Estrutura (quais campos
-// existem) está confirmada contra o Manual do Contribuinte; os VALORES de
-// negócio (quando reter ISS, qual indicador de total de tributos usar) são
-// decisão fiscal do Roberto antes de produção — não inventados aqui.
+// existem) está confirmada contra o Manual do Contribuinte/XSD oficial.
+// Dos valores de negócio que dependiam de decisão fiscal: indTotTrib é fixo
+// por definição do XSD (só "0" existe, não é mais uma decisão em aberto);
+// retenção de ISS e alíquota já vêm 100% configuráveis (por tipo de serviço/
+// prestador), não inventados aqui. O único que continua dependendo de
+// informação real (convênio do município com o SN para ISSQN) é
+// regApTribSN - por isso é configurável por prestador, não fixo no código.
 export type RegimeTributario =
   | "simples_nacional_mei"
   | "simples_nacional_me_epp"
@@ -19,23 +23,30 @@ export type RegimeTributario =
   | "lucro_real"
   | "autonomo";
 
-export function montarRegTrib(regime: RegimeTributario): RegTrib {
+/**
+ * CONFIRMADO empiricamente em 2026-12-22 (E0166): regApTribSN é obrigatório
+ * para optantes do SN. O VALOR correto depende do município do prestador ter
+ * convênio com o Simples Nacional para recolher o ISSQN via DAS unificado -
+ * informação real, por município, que não dá pra inventar aqui; por isso é
+ * `prestador.regApTribSN` (configurável, ver Configurações), não fixo.
+ *
+ * O XSD oficial descreve esse campo como para "optante pelo Simples Nacional
+ * ME/EPP (opSimpNac = 3)" especificamente - ainda não testado com uma empresa
+ * MEI real em produção, então mandar o mesmo valor pro MEI é uma suposição,
+ * não uma confirmação (igual era antes, mas agora pelo menos documentada).
+ */
+export function montarRegTrib(regime: RegimeTributario, regApTribSN: RegimeApuracaoSimplesNacional): RegTrib {
   switch (regime) {
     case "simples_nacional_mei":
-      // CONFIRMADO empiricamente em 2026-12-22 (E0166): regApTribSN é
-      // obrigatório para optantes do SN. Default = "Federal e Municipal pelo
-      // SN" (o caso mais comum - ISS recolhido via DAS unificado) - SÓ É
-      // CORRETO se o município do prestador tiver convênio com o SN para
-      // ISS. Roberto precisa confirmar por município antes de produção.
       return {
         opSimpNac: OpcaoSimplesNacional.Mei,
-        regApTribSN: RegimeApuracaoSimplesNacional.FederalEMunicipalPeloSN,
+        regApTribSN,
         regEspTrib: RegimeEspecialTributacao.Nenhum,
       };
     case "simples_nacional_me_epp":
       return {
         opSimpNac: OpcaoSimplesNacional.MeEpp,
-        regApTribSN: RegimeApuracaoSimplesNacional.FederalEMunicipalPeloSN,
+        regApTribSN,
         regEspTrib: RegimeEspecialTributacao.Nenhum,
       };
     case "autonomo":
@@ -96,9 +107,10 @@ export function montarTributacao(input: DadosTributacaoInput): InfoTributacao {
       ...(isSimples ? {} : { pAliq: input.aliquotaIss }),
     },
     ...(input.retencoesFederais ? { tribFed: input.retencoesFederais } : {}),
-    // Fora do Simples: indTotTrib="Não" é um DEFAULT PROVISÓRIO (Lei da
-    // Transparência) - Roberto precisa confirmar a forma exigida antes de
-    // qualquer emissão real fora do Simples Nacional.
+    // Fora do Simples: indTotTrib SEMPRE "0" (Lei da Transparência) - não é
+    // mais uma decisão em aberto. CONFIRMADO em 2026-12-28 lendo o XSD
+    // oficial (TSTipoIndTotTrib): é "valor fixo igual a zero", a ÚNICA
+    // enumeração válida do tipo - não existe opção "Sim"/outro valor.
     totTrib: isSimples
       ? { pTotTribSN: input.percentualTotalTributosSN! }
       : { indTotTrib: IndicadorTotalTributos.Nao },

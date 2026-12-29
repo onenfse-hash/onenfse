@@ -78,6 +78,28 @@ export async function POST(request: Request) {
     return erro("Nenhum certificado A1 cadastrado para este prestador.", 400);
   }
 
+  if (!prestador.plano_liberado) {
+    const inicioMes = new Date();
+    inicioMes.setUTCDate(1);
+    inicioMes.setUTCHours(0, 0, 0, 0);
+
+    const { count, error: contagemError } = await supabase
+      .from("notas_fiscais")
+      .select("id", { count: "exact", head: true })
+      .eq("prestador_id", prestador.id)
+      .in("status", ["autorizada", "enviando", "cancelada"])
+      .gte("created_at", inicioMes.toISOString());
+    if (contagemError) {
+      return erro(contagemError.message, 500);
+    }
+    if ((count ?? 0) >= 1) {
+      return erro(
+        "Você já usou sua emissão gratuita deste mês. Informe um código de acesso em Configurações para continuar emitindo sem limite.",
+        402,
+      );
+    }
+  }
+
   const codigoTributacaoNacional = body.codigoTributacaoNacional;
   if (!codigoTributacaoNacional) {
     return erro("Informe codigoTributacaoNacional (cadastre um tipo de serviço em Configurações).", 400);
@@ -143,6 +165,7 @@ export async function POST(request: Request) {
         razaoSocial: prestador.razao_social,
         codigoMunicipio: prestador.codigo_municipio,
         regime: prestador.regime_tributario as RegimeTributario,
+        regApTribSN: prestador.reg_ap_trib_sn,
       },
       tomador: {
         documento: tomador.documento,

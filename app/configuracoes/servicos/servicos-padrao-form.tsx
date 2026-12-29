@@ -1,8 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { LogoutButton } from "@/app/logout-button";
+import { Alert, Button, Card, Field, Input, NavLink, PageHeader, PageShell, Textarea } from "@/app/ui";
 
 interface ServicoPadrao {
   readonly id: string;
@@ -129,155 +129,139 @@ export function ServicosPadraoForm({ servicosIniciais }: Props) {
   }
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center gap-4 px-4 py-8">
-      <div className="flex items-center justify-between">
-        <h1 className="text-xl font-semibold">Tipos de serviço</h1>
-        <div className="flex items-center gap-3">
-          <Link href="/configuracoes" className="text-sm text-blue-600">
-            Voltar
-          </Link>
-          <LogoutButton />
-        </div>
-      </div>
-      <p className="text-sm text-neutral-500">
-        Cada tipo empacota o código de tributação, local de prestação, retenção de ISS e um
-        histórico (descrição) padrão. Na emissão, escolha um tipo e ainda pode editar a descrição
-        para aquela nota específica.
-      </p>
-
-      {servicos.length > 0 ? (
-        <ul className="flex flex-col gap-2">
-          {servicos.map((s) => (
-            <li
-              key={s.id}
-              className="flex items-start justify-between gap-2 rounded border border-neutral-300 p-3"
-            >
-              <div className="flex flex-col gap-0.5 text-sm">
-                <span className="font-medium">{s.nome}</span>
-                <span className="text-neutral-500">
-                  cTribNac {s.codigoTributacaoNacional}
-                  {s.codigoTributacaoMunicipal ? ` · cTribMun ${s.codigoTributacaoMunicipal}` : ""}
-                  {s.codigoNBS ? ` · NBS ${s.codigoNBS}` : ""}
-                </span>
-                <span className="text-neutral-500">
-                  {s.codigoMunicipioPrestacao
-                    ? `Prestado em ${s.codigoMunicipioPrestacao}`
-                    : "Prestado no município da sede"}
-                  {s.retidoPeloTomador ? " · ISS retido pelo tomador" : ""}
-                </span>
-                <span className="text-neutral-400">{s.historicoPadrao}</span>
-              </div>
-              <div className="flex shrink-0 flex-col items-end gap-1">
-                <button type="button" onClick={() => editar(s)} className="text-sm text-blue-600">
-                  Editar
-                </button>
-                <button
-                  type="button"
-                  onClick={() => remover(s.id)}
-                  className="text-sm text-red-600"
-                >
-                  Remover
-                </button>
-              </div>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p className="text-sm text-neutral-500">Nenhum tipo de serviço cadastrado ainda.</p>
-      )}
-
-      <form onSubmit={salvar} className="flex flex-col gap-3 border-t border-neutral-200 pt-4">
-        <h2 className="text-sm font-medium text-neutral-500">
-          {editandoId ? "Editar tipo de serviço" : "Novo tipo de serviço"}
-        </h2>
-        <input
-          required
-          placeholder="Nome (ex: Consultoria)"
-          value={nome}
-          onChange={(e) => setNome(e.target.value)}
-          className="rounded border border-neutral-300 px-3 py-2"
+    <PageShell>
+      <Card>
+        <PageHeader
+          title="Tipos de serviço"
+          nav={
+            <>
+              <NavLink href="/configuracoes">Voltar</NavLink>
+              <LogoutButton />
+            </>
+          }
         />
-        <div className="flex flex-col gap-1">
-          <input
-            required
-            placeholder="Código de tributação nacional"
-            value={codigoTributacaoNacional}
-            onChange={(e) => setCodigoTributacaoNacional(e.target.value)}
-            className="rounded border border-neutral-300 px-3 py-2"
-          />
-          <span className="text-xs text-neutral-400">
-            6 dígitos numéricos (LC 116/2003) — ex: 170202 para o item 17.02.02
-          </span>
-        </div>
-        <div className="flex flex-col gap-1">
-          <input
-            placeholder="Código de tributação municipal (opcional)"
-            value={codigoTributacaoMunicipal}
-            onChange={(e) => setCodigoTributacaoMunicipal(e.target.value)}
-            className="rounded border border-neutral-300 px-3 py-2"
-          />
-          <span className="text-xs text-neutral-400">
-            Só os últimos 3 dígitos do código complementar do seu município — se o portal da
-            prefeitura mostra "17.02.02.001", aqui é só "001" (os 6 primeiros já vão no campo
-            acima)
-          </span>
-        </div>
-        <div className="flex flex-col gap-1">
-          <input
-            placeholder="Código NBS (opcional)"
-            value={codigoNBS}
-            onChange={(e) => setCodigoNBS(e.target.value)}
-            className="rounded border border-neutral-300 px-3 py-2"
-          />
-          <span className="text-xs text-neutral-400">9 dígitos numéricos (Anexo B)</span>
-        </div>
-        <div className="flex flex-col gap-1">
-          <input
-            placeholder="Código IBGE do município de prestação (opcional)"
-            value={codigoMunicipioPrestacao}
-            onChange={(e) => setCodigoMunicipioPrestacao(e.target.value)}
-            className="rounded border border-neutral-300 px-3 py-2"
-          />
-          <span className="text-xs text-neutral-400">
-            7 dígitos numéricos — deixe em branco se o serviço é prestado no município da sede
-          </span>
-        </div>
-        <label className="flex items-center gap-2 text-sm">
-          <input
-            type="checkbox"
-            checked={retidoPeloTomador}
-            onChange={(e) => setRetidoPeloTomador(e.target.checked)}
-          />
-          ISS retido pelo tomador neste tipo de serviço
-        </label>
-        <textarea
-          required
-          placeholder="Histórico padrão (descrição do serviço)"
-          value={historicoPadrao}
-          onChange={(e) => setHistoricoPadrao(e.target.value)}
-          rows={3}
-          className="rounded border border-neutral-300 px-3 py-2"
-        />
-        {erro && <p className="text-sm text-red-600">{erro}</p>}
-        <div className="flex gap-2">
-          <button
-            type="submit"
-            disabled={carregando}
-            className="flex-1 rounded bg-neutral-900 px-3 py-2 text-white disabled:opacity-50"
-          >
-            {carregando ? "Salvando..." : editandoId ? "Salvar alterações" : "Adicionar tipo de serviço"}
-          </button>
-          {editandoId ? (
-            <button
-              type="button"
-              onClick={limparFormulario}
-              className="rounded border border-neutral-300 px-3 py-2 text-neutral-700"
-            >
-              Cancelar
-            </button>
-          ) : null}
-        </div>
-      </form>
-    </main>
+        <p className="mb-5 text-sm text-slate-500">
+          Cada tipo empacota o código de tributação, local de prestação, retenção de ISS e um
+          histórico (descrição) padrão. Na emissão, escolha um tipo e ainda pode editar a descrição
+          para aquela nota específica.
+        </p>
+
+        {servicos.length > 0 ? (
+          <ul className="mb-6 flex flex-col gap-2">
+            {servicos.map((s) => (
+              <li
+                key={s.id}
+                className="flex items-start justify-between gap-2 rounded-xl border border-slate-200 p-3"
+              >
+                <div className="flex flex-col gap-0.5 text-sm">
+                  <span className="font-medium text-slate-900">{s.nome}</span>
+                  <span className="text-slate-500">
+                    cTribNac {s.codigoTributacaoNacional}
+                    {s.codigoTributacaoMunicipal ? ` · cTribMun ${s.codigoTributacaoMunicipal}` : ""}
+                    {s.codigoNBS ? ` · NBS ${s.codigoNBS}` : ""}
+                  </span>
+                  <span className="text-slate-500">
+                    {s.codigoMunicipioPrestacao
+                      ? `Prestado em ${s.codigoMunicipioPrestacao}`
+                      : "Prestado no município da sede"}
+                    {s.retidoPeloTomador ? " · ISS retido pelo tomador" : ""}
+                  </span>
+                  <span className="text-slate-400">{s.historicoPadrao}</span>
+                </div>
+                <div className="flex shrink-0 flex-col items-end gap-1">
+                  <button
+                    type="button"
+                    onClick={() => editar(s)}
+                    className="text-sm font-medium text-indigo-600 hover:text-indigo-700"
+                  >
+                    Editar
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => remover(s.id)}
+                    className="text-sm font-medium text-red-600 hover:text-red-700"
+                  >
+                    Remover
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="mb-6 text-sm text-slate-500">Nenhum tipo de serviço cadastrado ainda.</p>
+        )}
+
+        <form onSubmit={salvar} className="flex flex-col gap-4 border-t border-slate-100 pt-6">
+          <h2 className="text-xs font-semibold uppercase tracking-wide text-slate-400">
+            {editandoId ? "Editar tipo de serviço" : "Novo tipo de serviço"}
+          </h2>
+          <Field>
+            <Input
+              required
+              placeholder="Nome (ex: Consultoria)"
+              value={nome}
+              onChange={(e) => setNome(e.target.value)}
+            />
+          </Field>
+          <Field hint="6 dígitos numéricos (LC 116/2003) — ex: 170202 para o item 17.02.02">
+            <Input
+              required
+              placeholder="Código de tributação nacional"
+              value={codigoTributacaoNacional}
+              onChange={(e) => setCodigoTributacaoNacional(e.target.value)}
+            />
+          </Field>
+          <Field hint='Só os últimos 3 dígitos do código complementar do seu município — se o portal da prefeitura mostra "17.02.02.001", aqui é só "001" (os 6 primeiros já vão no campo acima)'>
+            <Input
+              placeholder="Código de tributação municipal (opcional)"
+              value={codigoTributacaoMunicipal}
+              onChange={(e) => setCodigoTributacaoMunicipal(e.target.value)}
+            />
+          </Field>
+          <Field hint="9 dígitos numéricos (Anexo B)">
+            <Input
+              placeholder="Código NBS (opcional)"
+              value={codigoNBS}
+              onChange={(e) => setCodigoNBS(e.target.value)}
+            />
+          </Field>
+          <Field hint="7 dígitos numéricos — deixe em branco se o serviço é prestado no município da sede">
+            <Input
+              placeholder="Código IBGE do município de prestação (opcional)"
+              value={codigoMunicipioPrestacao}
+              onChange={(e) => setCodigoMunicipioPrestacao(e.target.value)}
+            />
+          </Field>
+          <label className="flex items-center gap-2 text-sm text-slate-700">
+            <input
+              type="checkbox"
+              checked={retidoPeloTomador}
+              onChange={(e) => setRetidoPeloTomador(e.target.checked)}
+            />
+            ISS retido pelo tomador neste tipo de serviço
+          </label>
+          <Field>
+            <Textarea
+              required
+              placeholder="Histórico padrão (descrição do serviço)"
+              value={historicoPadrao}
+              onChange={(e) => setHistoricoPadrao(e.target.value)}
+              rows={3}
+            />
+          </Field>
+          {erro && <Alert tone="error">{erro}</Alert>}
+          <div className="flex gap-2">
+            <Button type="submit" disabled={carregando} className="flex-1">
+              {carregando ? "Salvando..." : editandoId ? "Salvar alterações" : "Adicionar tipo de serviço"}
+            </Button>
+            {editandoId ? (
+              <Button type="button" variant="secondary" onClick={limparFormulario}>
+                Cancelar
+              </Button>
+            ) : null}
+          </div>
+        </form>
+      </Card>
+    </PageShell>
   );
 }

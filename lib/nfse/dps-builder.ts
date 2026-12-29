@@ -1,5 +1,11 @@
 import { buildDpsId } from "./dps-id";
-import { FinalidadeNFSe, IndicadorDestinatario, TipoAmbienteDps, TipoEmitenteDps } from "./enums";
+import {
+  FinalidadeNFSe,
+  IndicadorDestinatario,
+  RegimeApuracaoSimplesNacional,
+  TipoAmbienteDps,
+  TipoEmitenteDps,
+} from "./enums";
 import { montarRegTrib, montarTributacao, type DadosTributacaoInput, type RegimeTributario } from "./regras-fiscais";
 import type { DPS, IdentificadorPessoa, InfoPessoa, InfoPrestador, VDescCondIncond } from "./types";
 
@@ -48,6 +54,13 @@ export interface PrestadorInput {
   readonly razaoSocial: string;
   readonly codigoMunicipio: string;
   readonly regime: RegimeTributario;
+  /**
+   * TSRegimeApuracaoSimpNac ("1"|"2"|"3") - só relevante p/ Simples Nacional,
+   * ignorado nos demais regimes. Ver regras-fiscais.ts. Default "1" (Federal
+   * e municipal pelo SN) preserva o comportamento anterior a essa opção virar
+   * configurável.
+   */
+  readonly regApTribSN?: RegimeApuracaoSimplesNacional;
 }
 
 export interface TomadorInput {
@@ -98,7 +111,10 @@ export function buildDps(params: BuildDpsParams): DPS {
   const prest: InfoPrestador = {
     identificador: { CNPJ: cnpjPrestador },
     ...(params.prestador.inscricaoMunicipal ? { IM: params.prestador.inscricaoMunicipal } : {}),
-    regTrib: montarRegTrib(params.prestador.regime),
+    regTrib: montarRegTrib(
+      params.prestador.regime,
+      params.prestador.regApTribSN ?? RegimeApuracaoSimplesNacional.FederalEMunicipalPeloSN,
+    ),
   };
 
   const toma: InfoPessoa | undefined = params.tomador

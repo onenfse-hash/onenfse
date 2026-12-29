@@ -1,8 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { LogoutButton } from "@/app/logout-button";
+import { Alert, Button, Card, Field, Input, NavLink, PageHeader, PageShell, Select } from "@/app/ui";
 
 const REGIMES = [
   { value: "simples_nacional_mei", label: "Simples Nacional — MEI" },
@@ -12,12 +12,20 @@ const REGIMES = [
   { value: "autonomo", label: "Autônomo / Sociedade Profissional" },
 ];
 
+const REG_AP_TRIB_SN = [
+  { value: "1", label: "Federal e municipal pelo Simples Nacional (padrão)" },
+  { value: "2", label: "Federal pelo SN, ISSQN por fora do SN" },
+  { value: "3", label: "Federal e municipal por fora do SN" },
+];
+
 interface Props {
   readonly inscricaoMunicipal: string;
   readonly regimeTributario: string;
   readonly aliquotaIssPadrao: string;
   readonly percentualTotalTributosSN: string;
   readonly ambiente: string;
+  readonly regApTribSN: string;
+  readonly planoLiberado: boolean;
 }
 
 export function ConfiguracoesForm(props: Props) {
@@ -26,11 +34,36 @@ export function ConfiguracoesForm(props: Props) {
   const [aliquotaIssPadrao, setAliquotaIssPadrao] = useState(props.aliquotaIssPadrao);
   const [percentualSN, setPercentualSN] = useState(props.percentualTotalTributosSN);
   const [ambiente, setAmbiente] = useState(props.ambiente);
+  const [regApTribSN, setRegApTribSN] = useState(props.regApTribSN);
   const [confirmaProducao, setConfirmaProducao] = useState(false);
+
+  const [planoLiberado, setPlanoLiberado] = useState(props.planoLiberado);
+  const [codigoAcesso, setCodigoAcesso] = useState("");
+  const [erroCodigo, setErroCodigo] = useState<string | null>(null);
+  const [ativandoCodigo, setAtivandoCodigo] = useState(false);
 
   const [erro, setErro] = useState<string | null>(null);
   const [salvo, setSalvo] = useState(false);
   const [carregando, setCarregando] = useState(false);
+
+  async function ativarCodigo(e: FormEvent) {
+    e.preventDefault();
+    setErroCodigo(null);
+    setAtivandoCodigo(true);
+    const res = await fetch("/api/prestadores/codigo-acesso", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ codigo: codigoAcesso }),
+    });
+    const data = await res.json().catch(() => ({}));
+    setAtivandoCodigo(false);
+    if (!res.ok) {
+      setErroCodigo(data.erro ?? "Falha ao ativar o código.");
+      return;
+    }
+    setPlanoLiberado(true);
+    setCodigoAcesso("");
+  }
 
   const isSimples = regimeTributario.startsWith("simples_nacional");
   const vaiLigarProducao = ambiente === "producao" && props.ambiente !== "producao";
@@ -49,6 +82,7 @@ export function ConfiguracoesForm(props: Props) {
         aliquotaIssPadrao: aliquotaIssPadrao ? Number(aliquotaIssPadrao) : undefined,
         percentualTotalTributosSN: percentualSN ? Number(percentualSN) : undefined,
         ambiente,
+        regApTribSN: isSimples ? regApTribSN : undefined,
       }),
     });
     setCarregando(false);
@@ -61,113 +95,138 @@ export function ConfiguracoesForm(props: Props) {
   }
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center gap-4 px-4 py-8">
-      <div className="flex items-center justify-between">
-        <h1 className="text-xl font-semibold">Configurações</h1>
-        <div className="flex items-center gap-3">
-          <Link href="/emitir" className="text-sm text-blue-600">
-            Voltar
-          </Link>
-          <LogoutButton />
-        </div>
-      </div>
-      <p className="text-sm text-neutral-500">Esses dados podem ser alterados quando quiser.</p>
+    <PageShell>
+      <Card>
+        <PageHeader
+          title="Configurações"
+          nav={
+            <>
+              <NavLink href="/emitir">Voltar</NavLink>
+              <LogoutButton />
+            </>
+          }
+        />
+        <p className="mb-5 text-sm text-slate-500">Esses dados podem ser alterados quando quiser.</p>
 
-      <Link href="/configuracoes/servicos" className="text-sm text-blue-600">
-        Configurar tipos de serviço (código de tributação, NBS, local de prestação, retenção de
-        ISS) →
-      </Link>
+        <NavLink href="/configuracoes/servicos">
+          Configurar tipos de serviço (código de tributação, NBS, local de prestação, retenção de
+          ISS) →
+        </NavLink>
 
-      <form onSubmit={salvar} className="flex flex-col gap-3">
-        <div className="flex flex-col gap-1">
-          <input
-            placeholder="Inscrição Municipal"
-            value={inscricaoMunicipal}
-            onChange={(e) => setInscricaoMunicipal(e.target.value)}
-            className="rounded border border-neutral-300 px-3 py-2"
-          />
-          <span className="text-xs text-neutral-400">
-            Só preencha se o seu município exigir — formato varia por município
-          </span>
-        </div>
-
-        <select
-          value={regimeTributario}
-          onChange={(e) => setRegimeTributario(e.target.value)}
-          className="rounded border border-neutral-300 px-3 py-2"
-        >
-          {REGIMES.map((r) => (
-            <option key={r.value} value={r.value}>
-              {r.label}
-            </option>
-          ))}
-        </select>
-
-        {isSimples ? (
-          <div className="flex flex-col gap-1">
-            <input
-              placeholder="Percentual total de tributos do Simples Nacional"
-              value={percentualSN}
-              onChange={(e) => setPercentualSN(e.target.value)}
-              className="rounded border border-neutral-300 px-3 py-2"
-            />
-            <span className="text-xs text-neutral-400">
-              Percentual (%), ex: 6 para 6% — vem da sua faixa no anexo do Simples Nacional
-            </span>
-          </div>
-        ) : (
-          <div className="flex flex-col gap-1">
-            <input
-              placeholder="Alíquota de ISS padrão"
-              value={aliquotaIssPadrao}
-              onChange={(e) => setAliquotaIssPadrao(e.target.value)}
-              className="rounded border border-neutral-300 px-3 py-2"
-            />
-            <span className="text-xs text-neutral-400">Percentual (%), ex: 5 para 5%</span>
-          </div>
-        )}
-
-        <div className="flex flex-col gap-2 rounded border border-amber-300 bg-amber-50 p-3">
-          <label className="text-sm font-medium text-neutral-700">Ambiente de emissão</label>
-          <select
-            value={ambiente}
-            onChange={(e) => {
-              setAmbiente(e.target.value);
-              setConfirmaProducao(false);
-            }}
-            className="rounded border border-neutral-300 px-3 py-2"
-          >
-            <option value="homologacao">Homologação (testes, sem validade fiscal)</option>
-            <option value="producao">Produção (notas reais, com validade fiscal)</option>
-          </select>
-          {vaiLigarProducao ? (
-            <label className="flex items-start gap-2 text-xs text-amber-800">
-              <input
-                type="checkbox"
-                checked={confirmaProducao}
-                onChange={(e) => setConfirmaProducao(e.target.checked)}
-                className="mt-0.5"
-              />
-              Entendo que, em produção, as NFS-e emitidas são reais e têm validade fiscal e jurídica.
-            </label>
+        <div className="my-5 flex flex-col gap-2 rounded-xl border border-slate-200 bg-slate-50 p-4">
+          <span className="text-sm font-medium text-slate-700">Plano</span>
+          {planoLiberado ? (
+            <p className="text-sm text-emerald-700">Código ativo — emissão liberada sem limite.</p>
           ) : (
-            <span className="text-xs text-neutral-500">
-              Em homologação, as notas emitidas são de teste e não têm validade fiscal.
-            </span>
+            <>
+              <p className="text-sm text-slate-500">
+                1 nota grátis por mês. Pra emitir mais, ative um código de acesso.
+              </p>
+              <form onSubmit={ativarCodigo} className="flex gap-2">
+                <Input
+                  placeholder="Código de acesso"
+                  value={codigoAcesso}
+                  onChange={(e) => setCodigoAcesso(e.target.value)}
+                  className="flex-1"
+                />
+                <Button type="submit" disabled={ativandoCodigo || !codigoAcesso}>
+                  {ativandoCodigo ? "Ativando..." : "Ativar"}
+                </Button>
+              </form>
+              {erroCodigo && <Alert tone="error">{erroCodigo}</Alert>}
+            </>
           )}
         </div>
 
-        {erro && <p className="text-sm text-red-600">{erro}</p>}
-        {salvo && <p className="text-sm text-green-600">Configurações salvas.</p>}
+        <form onSubmit={salvar} className="flex flex-col gap-4">
+          <Field hint="Só preencha se o seu município exigir — formato varia por município">
+            <Input
+              placeholder="Inscrição Municipal"
+              value={inscricaoMunicipal}
+              onChange={(e) => setInscricaoMunicipal(e.target.value)}
+            />
+          </Field>
 
-        <button
-          type="submit"
-          disabled={carregando || (vaiLigarProducao && !confirmaProducao)}
-          className="rounded bg-neutral-900 px-3 py-2 text-white disabled:opacity-50"
-        >
-          {carregando ? "Salvando..." : "Salvar"}
-        </button>
-      </form>
-    </main>
+          <Field>
+            <Select value={regimeTributario} onChange={(e) => setRegimeTributario(e.target.value)}>
+              {REGIMES.map((r) => (
+                <option key={r.value} value={r.value}>
+                  {r.label}
+                </option>
+              ))}
+            </Select>
+          </Field>
+
+          {isSimples ? (
+            <Field hint="Percentual (%), ex: 6 para 6% — vem da sua faixa no anexo do Simples Nacional">
+              <Input
+                placeholder="Percentual total de tributos do Simples Nacional"
+                value={percentualSN}
+                onChange={(e) => setPercentualSN(e.target.value)}
+              />
+            </Field>
+          ) : null}
+
+          {isSimples ? (
+            <Field
+              label="Regime de apuração (regApTribSN)"
+              hint="Só mude se souber que o seu município NÃO tem convênio com o Simples Nacional para recolher o ISSQN pelo DAS — na dúvida, confirme com seu contador antes de trocar"
+            >
+              <Select value={regApTribSN} onChange={(e) => setRegApTribSN(e.target.value)}>
+                {REG_AP_TRIB_SN.map((r) => (
+                  <option key={r.value} value={r.value}>
+                    {r.label}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+          ) : (
+            <Field hint="Percentual (%), ex: 5 para 5%">
+              <Input
+                placeholder="Alíquota de ISS padrão"
+                value={aliquotaIssPadrao}
+                onChange={(e) => setAliquotaIssPadrao(e.target.value)}
+              />
+            </Field>
+          )}
+
+          <div className="flex flex-col gap-2 rounded-xl border border-amber-200 bg-amber-50 p-4">
+            <label className="text-sm font-medium text-slate-700">Ambiente de emissão</label>
+            <Select
+              value={ambiente}
+              onChange={(e) => {
+                setAmbiente(e.target.value);
+                setConfirmaProducao(false);
+              }}
+            >
+              <option value="homologacao">Homologação (testes, sem validade fiscal)</option>
+              <option value="producao">Produção (notas reais, com validade fiscal)</option>
+            </Select>
+            {vaiLigarProducao ? (
+              <label className="flex items-start gap-2 text-xs text-amber-800">
+                <input
+                  type="checkbox"
+                  checked={confirmaProducao}
+                  onChange={(e) => setConfirmaProducao(e.target.checked)}
+                  className="mt-0.5"
+                />
+                Entendo que, em produção, as NFS-e emitidas são reais e têm validade fiscal e jurídica.
+              </label>
+            ) : (
+              <span className="text-xs text-slate-500">
+                Em homologação, as notas emitidas são de teste e não têm validade fiscal.
+              </span>
+            )}
+          </div>
+
+          {erro && <Alert tone="error">{erro}</Alert>}
+          {salvo && <Alert tone="success">Configurações salvas.</Alert>}
+
+          <Button type="submit" disabled={carregando || (vaiLigarProducao && !confirmaProducao)}>
+            {carregando ? "Salvando..." : "Salvar"}
+          </Button>
+        </form>
+      </Card>
+    </PageShell>
   );
 }

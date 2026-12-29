@@ -7,21 +7,23 @@ import {
 import { montarRegTrib, montarTributacao } from "./regras-fiscais";
 
 describe("montarRegTrib", () => {
+  const PADRAO = RegimeApuracaoSimplesNacional.FederalEMunicipalPeloSN;
+
   it("MEI: opSimpNac=Mei, regApTribSN preenchido", () => {
-    const r = montarRegTrib("simples_nacional_mei");
+    const r = montarRegTrib("simples_nacional_mei", PADRAO);
     expect(r.opSimpNac).toBe(OpcaoSimplesNacional.Mei);
     expect(r.regApTribSN).toBe(RegimeApuracaoSimplesNacional.FederalEMunicipalPeloSN);
     expect(r.regEspTrib).toBe(RegimeEspecialTributacao.Nenhum);
   });
 
-  it("ME/EPP: opSimpNac=MeEpp, regApTribSN preenchido", () => {
-    const r = montarRegTrib("simples_nacional_me_epp");
+  it("ME/EPP: opSimpNac=MeEpp, regApTribSN reflete o valor passado", () => {
+    const r = montarRegTrib("simples_nacional_me_epp", RegimeApuracaoSimplesNacional.FederalPeloSNMunicipalFora);
     expect(r.opSimpNac).toBe(OpcaoSimplesNacional.MeEpp);
-    expect(r.regApTribSN).toBe(RegimeApuracaoSimplesNacional.FederalEMunicipalPeloSN);
+    expect(r.regApTribSN).toBe(RegimeApuracaoSimplesNacional.FederalPeloSNMunicipalFora);
   });
 
-  it("Autonomo: regEspTrib=ProfissionalAutonomo, NaoOptante", () => {
-    const r = montarRegTrib("autonomo");
+  it("Autonomo: regEspTrib=ProfissionalAutonomo, NaoOptante, ignora regApTribSN", () => {
+    const r = montarRegTrib("autonomo", PADRAO);
     expect(r.opSimpNac).toBe(OpcaoSimplesNacional.NaoOptante);
     expect(r.regEspTrib).toBe(RegimeEspecialTributacao.ProfissionalAutonomo);
     expect(r.regApTribSN).toBeUndefined();
@@ -29,7 +31,7 @@ describe("montarRegTrib", () => {
 
   it("Lucro Presumido e Real: NaoOptante, regEspTrib Nenhum", () => {
     for (const regime of ["lucro_presumido", "lucro_real"] as const) {
-      const r = montarRegTrib(regime);
+      const r = montarRegTrib(regime, PADRAO);
       expect(r.opSimpNac).toBe(OpcaoSimplesNacional.NaoOptante);
       expect(r.regEspTrib).toBe(RegimeEspecialTributacao.Nenhum);
     }

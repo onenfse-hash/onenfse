@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { Alert, Button, Card, Field, Input, PageShell } from "@/app/ui";
 
 export default function SignupPage() {
   const router = useRouter();
@@ -50,59 +51,72 @@ export default function SignupPage() {
 
   if (aguardandoConfirmacao) {
     return (
-      <main className="mx-auto flex min-h-screen max-w-sm flex-col justify-center gap-4 px-4 text-center">
-        <h1 className="text-xl font-semibold">Confirme seu e-mail</h1>
-        <p className="text-sm text-neutral-500">
-          Enviamos um link de confirmação para <strong>{email}</strong>. Clique nele para ativar sua
-          conta e depois faça login.
-        </p>
-        <Link href="/login" className="text-sm text-blue-600">
-          Voltar para o login
-        </Link>
-      </main>
+      <PageShell>
+        <Card>
+          <div className="text-center">
+            <h1 className="text-lg font-semibold tracking-tight text-slate-900">
+              Confirme seu e-mail
+            </h1>
+            <p className="mt-3 text-sm text-slate-500">
+              Enviamos um link de confirmação para <strong className="text-slate-700">{email}</strong>.
+              Clique nele para ativar sua conta e depois faça login.
+            </p>
+            <Link
+              href="/login"
+              className="mt-5 inline-block text-sm font-medium text-indigo-600 hover:text-indigo-700"
+            >
+              Voltar para o login
+            </Link>
+          </div>
+        </Card>
+      </PageShell>
     );
   }
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-sm flex-col justify-center gap-4 px-4">
-      <h1 className="text-xl font-semibold">Criar conta</h1>
-      <form onSubmit={cadastrar} className="flex flex-col gap-3">
-        <input
-          type="email"
-          placeholder="E-mail"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          required
-          className="rounded border border-neutral-300 px-3 py-2"
-        />
-        <input
-          type="password"
-          placeholder="Senha (mínimo 6 caracteres)"
-          value={senha}
-          onChange={(e) => setSenha(e.target.value)}
-          required
-          className="rounded border border-neutral-300 px-3 py-2"
-        />
-        <input
-          type="password"
-          placeholder="Confirmar senha"
-          value={confirmarSenha}
-          onChange={(e) => setConfirmarSenha(e.target.value)}
-          required
-          className="rounded border border-neutral-300 px-3 py-2"
-        />
-        {erro && <p className="text-sm text-red-600">{erro}</p>}
-        <button
-          type="submit"
-          disabled={carregando}
-          className="rounded bg-neutral-900 px-3 py-2 text-white disabled:opacity-50"
+    <PageShell>
+      <Card>
+        <h1 className="mb-6 text-lg font-semibold tracking-tight text-slate-900">Criar conta</h1>
+        <form onSubmit={cadastrar} className="flex flex-col gap-4">
+          <Field>
+            <Input
+              type="email"
+              placeholder="E-mail"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              required
+            />
+          </Field>
+          <Field>
+            <Input
+              type="password"
+              placeholder="Senha (mínimo 6 caracteres)"
+              value={senha}
+              onChange={(e) => setSenha(e.target.value)}
+              required
+            />
+          </Field>
+          <Field>
+            <Input
+              type="password"
+              placeholder="Confirmar senha"
+              value={confirmarSenha}
+              onChange={(e) => setConfirmarSenha(e.target.value)}
+              required
+            />
+          </Field>
+          {erro && <Alert tone="error">{erro}</Alert>}
+          <Button type="submit" disabled={carregando}>
+            {carregando ? "Criando conta..." : "Criar conta"}
+          </Button>
+        </form>
+        <Link
+          href="/login"
+          className="mt-5 block text-center text-sm font-medium text-indigo-600 hover:text-indigo-700"
         >
-          {carregando ? "Criando conta..." : "Criar conta"}
-        </button>
-      </form>
-      <Link href="/login" className="text-center text-sm text-blue-600">
-        Já tem conta? Entrar
-      </Link>
-    </main>
+          Já tem conta? Entrar
+        </Link>
+      </Card>
+    </PageShell>
   );
 }

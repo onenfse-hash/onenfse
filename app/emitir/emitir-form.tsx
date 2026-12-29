@@ -1,8 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
 import { LogoutButton } from "@/app/logout-button";
+import { Alert, Button, Card, Field, Input, NavLink, PageHeader, PageShell, Select } from "@/app/ui";
 
 interface Tomador {
   readonly id: string;
@@ -90,42 +90,52 @@ export function EmitirForm({ tomadores, servicos }: Props) {
 
   if (estado === "sucesso") {
     return (
-      <main
-        key="sucesso"
-        className="mx-auto flex min-h-screen max-w-md flex-col items-center justify-center gap-4 px-4 text-center"
-      >
-        <h1 className="text-xl font-semibold">NFS-e emitida!</h1>
-        <p className="break-all text-sm text-neutral-500">{chaveAcesso}</p>
-        {notaId ? (
-          <a
-            href={`/api/notas/${notaId}/danfse`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-sm text-blue-600"
-          >
-            Ver DANFSe (PDF)
-          </a>
-        ) : null}
-        <button
-          onClick={() => {
-            setEstado("idle");
-            setValor("");
-            setDescricao("");
-            setMensagem(null);
-            setChaveAcesso(null);
-            setNotaId(null);
-          }}
-          className="rounded bg-neutral-900 px-4 py-2 text-white"
-        >
-          Emitir outra
-        </button>
-        <div className="flex items-center gap-3">
-          <Link href="/notas" className="text-sm text-blue-600">
-            Ver notas
-          </Link>
-          <LogoutButton />
-        </div>
-      </main>
+      <PageShell>
+        <Card>
+          <div className="flex flex-col items-center gap-4 text-center">
+            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-emerald-100 text-emerald-600">
+              <svg viewBox="0 0 24 24" fill="none" className="h-6 w-6">
+                <path
+                  d="M5 13l4 4L19 7"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            </div>
+            <h1 className="text-lg font-semibold tracking-tight text-slate-900">NFS-e emitida!</h1>
+            <p className="break-all text-sm text-slate-500">{chaveAcesso}</p>
+            {notaId ? (
+              <a
+                href={`/api/notas/${notaId}/danfse`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-sm font-medium text-indigo-600 hover:text-indigo-700"
+              >
+                Ver DANFSe (PDF)
+              </a>
+            ) : null}
+            <Button
+              onClick={() => {
+                setEstado("idle");
+                setValor("");
+                setDescricao("");
+                setMensagem(null);
+                setChaveAcesso(null);
+                setNotaId(null);
+              }}
+              className="w-full"
+            >
+              Emitir outra
+            </Button>
+            <div className="flex items-center gap-4">
+              <NavLink href="/notas">Ver notas</NavLink>
+              <LogoutButton />
+            </div>
+          </div>
+        </Card>
+      </PageShell>
     );
   }
 
@@ -136,116 +146,101 @@ export function EmitirForm({ tomadores, servicos }: Props) {
     (usarNovoTomador ? novoTomadorDoc.length > 0 && novoTomadorNome.length > 0 : tomadorId.length > 0);
 
   return (
-    <main
-      key="form"
-      className="mx-auto flex min-h-screen max-w-md flex-col justify-center gap-5 px-4 py-8"
-    >
-      <div className="flex items-center justify-between">
-        <h1 className="text-xl font-semibold">Emitir NFS-e</h1>
-        <div className="flex items-center gap-3">
-          <Link href="/notas" className="text-sm text-blue-600">
-            Ver notas
-          </Link>
-          <Link href="/configuracoes" className="text-sm text-blue-600">
-            Configurações
-          </Link>
-          <LogoutButton />
+    <PageShell>
+      <Card>
+        <PageHeader
+          title="Emitir NFS-e"
+          nav={
+            <>
+              <NavLink href="/notas">Ver notas</NavLink>
+              <NavLink href="/configuracoes">Configurações</NavLink>
+              <LogoutButton />
+            </>
+          }
+        />
+
+        <div className="flex flex-col gap-6">
+          <section className="flex flex-col gap-3">
+            <h2 className="text-xs font-semibold uppercase tracking-wide text-slate-400">
+              1. Tomador
+            </h2>
+            {tomadores.length > 0 && !usarNovoTomador ? (
+              <Select value={tomadorId} onChange={(e) => setTomadorId(e.target.value)}>
+                {tomadores.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.nome}
+                  </option>
+                ))}
+              </Select>
+            ) : null}
+            {tomadores.length > 0 ? (
+              <button
+                type="button"
+                onClick={() => setUsarNovoTomador((v) => !v)}
+                className="self-start text-sm font-medium text-indigo-600 hover:text-indigo-700"
+              >
+                {usarNovoTomador ? "Usar tomador existente" : "+ Novo tomador"}
+              </button>
+            ) : null}
+            {usarNovoTomador ? (
+              <div className="flex flex-col gap-3">
+                <Input
+                  placeholder="CPF/CNPJ do tomador"
+                  value={novoTomadorDoc}
+                  onChange={(e) => setNovoTomadorDoc(e.target.value)}
+                />
+                <Input
+                  placeholder="Nome do tomador"
+                  value={novoTomadorNome}
+                  onChange={(e) => setNovoTomadorNome(e.target.value)}
+                />
+              </div>
+            ) : null}
+          </section>
+
+          <section className="flex flex-col gap-3 border-t border-slate-100 pt-6">
+            <h2 className="text-xs font-semibold uppercase tracking-wide text-slate-400">
+              2. Valor e serviço
+            </h2>
+            {servicos.length > 0 ? (
+              <>
+                <Select value={servicoId} onChange={(e) => selecionarServico(e.target.value)}>
+                  {servicos.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.nome}
+                    </option>
+                  ))}
+                </Select>
+                <Input
+                  type="number"
+                  step="0.01"
+                  placeholder="Valor (R$)"
+                  value={valor}
+                  onChange={(e) => setValor(e.target.value)}
+                />
+                <Input
+                  placeholder="Descrição do serviço (histórico - pode editar para esta nota)"
+                  value={descricao}
+                  onChange={(e) => setDescricao(e.target.value)}
+                />
+              </>
+            ) : (
+              <p className="text-sm text-slate-500">
+                Nenhum tipo de serviço cadastrado ainda.{" "}
+                <NavLink href="/configuracoes/servicos">Cadastre um antes de emitir →</NavLink>
+              </p>
+            )}
+          </section>
+
+          {mensagem ? <Alert tone="error">{mensagem}</Alert> : null}
+
+          {servicos.length > 0 ? (
+            <Button onClick={emitir} disabled={estado === "enviando" || !podeEmitir} className="w-full py-3 text-base">
+              {estado === "enviando" ? "Emitindo..." : "3. Emitir NFS-e"}
+            </Button>
+          ) : null}
         </div>
-      </div>
-
-      <section className="flex flex-col gap-2">
-        <h2 className="text-sm font-medium text-neutral-500">1. Tomador</h2>
-        {tomadores.length > 0 && !usarNovoTomador ? (
-          <select
-            value={tomadorId}
-            onChange={(e) => setTomadorId(e.target.value)}
-            className="rounded border border-neutral-300 px-3 py-2"
-          >
-            {tomadores.map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.nome}
-              </option>
-            ))}
-          </select>
-        ) : null}
-        {tomadores.length > 0 ? (
-          <button
-            type="button"
-            onClick={() => setUsarNovoTomador((v) => !v)}
-            className="text-left text-sm text-blue-600"
-          >
-            {usarNovoTomador ? "Usar tomador existente" : "+ Novo tomador"}
-          </button>
-        ) : null}
-        {usarNovoTomador ? (
-          <>
-            <input
-              placeholder="CPF/CNPJ do tomador"
-              value={novoTomadorDoc}
-              onChange={(e) => setNovoTomadorDoc(e.target.value)}
-              className="rounded border border-neutral-300 px-3 py-2"
-            />
-            <input
-              placeholder="Nome do tomador"
-              value={novoTomadorNome}
-              onChange={(e) => setNovoTomadorNome(e.target.value)}
-              className="rounded border border-neutral-300 px-3 py-2"
-            />
-          </>
-        ) : null}
-      </section>
-
-      <section className="flex flex-col gap-2">
-        <h2 className="text-sm font-medium text-neutral-500">2. Valor e serviço</h2>
-        {servicos.length > 0 ? (
-          <>
-            <select
-              value={servicoId}
-              onChange={(e) => selecionarServico(e.target.value)}
-              className="rounded border border-neutral-300 px-3 py-2"
-            >
-              {servicos.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.nome}
-                </option>
-              ))}
-            </select>
-            <input
-              type="number"
-              step="0.01"
-              placeholder="Valor (R$)"
-              value={valor}
-              onChange={(e) => setValor(e.target.value)}
-              className="rounded border border-neutral-300 px-3 py-2"
-            />
-            <input
-              placeholder="Descrição do serviço (histórico - pode editar para esta nota)"
-              value={descricao}
-              onChange={(e) => setDescricao(e.target.value)}
-              className="rounded border border-neutral-300 px-3 py-2"
-            />
-          </>
-        ) : (
-          <p className="text-sm text-neutral-500">
-            Nenhum tipo de serviço cadastrado ainda.{" "}
-            <Link href="/configuracoes/servicos" className="text-blue-600">
-              Cadastre um antes de emitir →
-            </Link>
-          </p>
-        )}
-      </section>
-
-      {mensagem ? <p className="text-sm text-red-600">{mensagem}</p> : null}
-
-      {servicos.length > 0 ? (
-        <button
-          onClick={emitir}
-          disabled={estado === "enviando" || !podeEmitir}
-          className="rounded bg-neutral-900 px-4 py-3 text-lg font-medium text-white disabled:opacity-50"
-        >
-          {estado === "enviando" ? "Emitindo..." : "3. Emitir NFS-e"}
-        </button>
-      ) : null}
-    </main>
+      </Card>
+    </PageShell>
   );
 }

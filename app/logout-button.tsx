@@ -21,7 +21,7 @@ export function LogoutButton() {
       type="button"
       onClick={sair}
       disabled={saindo}
-      className="text-sm text-neutral-500 hover:text-neutral-900 disabled:opacity-50"
+      className="text-sm font-medium text-slate-500 transition hover:text-red-600 disabled:opacity-50"
     >
       {saindo ? "Saindo..." : "Sair"}
     </button>

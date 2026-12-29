@@ -71,6 +71,7 @@ export async function POST(request: Request) {
 }
 
 const AMBIENTES_VALIDOS = new Set(["homologacao", "producao"]);
+const REG_AP_TRIB_SN_VALIDOS = new Set(["1", "2", "3"]);
 
 interface AtualizarPrestadorBody {
   readonly inscricaoMunicipal?: string;
@@ -78,6 +79,7 @@ interface AtualizarPrestadorBody {
   readonly aliquotaIssPadrao?: number;
   readonly percentualTotalTributosSN?: number;
   readonly ambiente?: string;
+  readonly regApTribSN?: string;
 }
 
 export async function PATCH(request: Request) {
@@ -103,10 +105,16 @@ export async function PATCH(request: Request) {
   if (body.ambiente !== undefined && !AMBIENTES_VALIDOS.has(body.ambiente)) {
     return erro("Ambiente inválido.", 400);
   }
+  if (body.regApTribSN !== undefined && !REG_AP_TRIB_SN_VALIDOS.has(body.regApTribSN)) {
+    return erro("Regime de apuração do Simples Nacional inválido.", 400);
+  }
 
   const atualizacao: Record<string, unknown> = {};
   if (body.ambiente !== undefined) {
     atualizacao.ambiente = body.ambiente;
+  }
+  if (body.regApTribSN !== undefined) {
+    atualizacao.reg_ap_trib_sn = body.regApTribSN;
   }
   if (body.inscricaoMunicipal !== undefined) {
     atualizacao.inscricao_municipal = body.inscricaoMunicipal || null;
