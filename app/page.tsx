@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { resolverPrestadorAtual } from "@/lib/prestador-atual";
 import { createClient } from "@/lib/supabase/server";
+import { LandingPage } from "./landing-page";
 
 export default async function HomePage() {
   const supabase = await createClient();
@@ -8,7 +9,7 @@ export default async function HomePage() {
     data: { user },
   } = await supabase.auth.getUser();
 
-  if (!user) redirect("/login");
+  if (!user) return <LandingPage />;
 
   const { lista, atual } = await resolverPrestadorAtual(supabase);
   if (lista.length === 0) redirect("/onboarding");
