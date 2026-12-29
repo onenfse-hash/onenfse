@@ -31,7 +31,7 @@ export default function LoginPage() {
   return (
     <PageShell>
       <Card>
-        <h1 className="mb-1 text-lg font-semibold tracking-tight text-slate-900">
+        <h1 className="mb-1 text-2xl font-bold tracking-tight text-slate-900">
           Emissor de NFS-e
         </h1>
         <p className="mb-6 text-sm text-slate-500">One Act</p>

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { resolverPrestadorAtual } from "@/lib/prestador-atual";
 import { createClient } from "@/lib/supabase/server";
 
 // RLS (não service role): acesso ao prestador é controlado via a tabela
@@ -129,18 +130,18 @@ export async function PATCH(request: Request) {
     atualizacao.percentual_total_tributos_sn = body.percentualTotalTributosSN ?? null;
   }
 
-  const { data: prestador, error: prestadorError } = await supabase
-    .from("prestadores")
-    .select("id")
-    .maybeSingle();
-  if (prestadorError || !prestador) {
+  const { lista, atual } = await resolverPrestadorAtual(supabase);
+  if (lista.length === 0) {
     return erro("Prestador não encontrado para este usuário.", 404);
+  }
+  if (!atual) {
+    return erro("Selecione uma empresa em /empresas.", 409);
   }
 
   const { error: updateError } = await supabase
     .from("prestadores")
     .update(atualizacao)
-    .eq("id", prestador.id);
+    .eq("id", atual.id);
 
   if (updateError) {
     return erro(updateError.message, 500);

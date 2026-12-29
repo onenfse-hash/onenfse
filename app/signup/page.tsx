@@ -54,7 +54,7 @@ export default function SignupPage() {
       <PageShell>
         <Card>
           <div className="text-center">
-            <h1 className="text-lg font-semibold tracking-tight text-slate-900">
+            <h1 className="text-2xl font-bold tracking-tight text-slate-900">
               Confirme seu e-mail
             </h1>
             <p className="mt-3 text-sm text-slate-500">
@@ -76,7 +76,7 @@ export default function SignupPage() {
   return (
     <PageShell>
       <Card>
-        <h1 className="mb-6 text-lg font-semibold tracking-tight text-slate-900">Criar conta</h1>
+        <h1 className="mb-6 text-2xl font-bold tracking-tight text-slate-900">Criar conta</h1>
         <form onSubmit={cadastrar} className="flex flex-col gap-4">
           <Field>
             <Input

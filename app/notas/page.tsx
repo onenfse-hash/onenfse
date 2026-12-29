@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { LogoutButton } from "@/app/logout-button";
-import { Card, NavLink, PageHeader, PageShell } from "@/app/ui";
+import { Card, EmpresaAtualBar, NavLink, PageHeader, PageShell } from "@/app/ui";
+import { resolverPrestadorAtual } from "@/lib/prestador-atual";
 import { createClient } from "@/lib/supabase/server";
 import { NotaItem } from "./nota-item";
 
@@ -11,11 +12,10 @@ export default async function NotasPage() {
   } = await supabase.auth.getUser();
   if (!user) redirect("/login");
 
-  const { data: prestador } = await supabase
-    .from("prestadores")
-    .select("id")
-    .maybeSingle();
-  if (!prestador) redirect("/onboarding");
+  const { lista, atual } = await resolverPrestadorAtual(supabase);
+  if (lista.length === 0) redirect("/onboarding");
+  if (!atual) redirect("/empresas");
+  const prestador = { id: atual.id };
 
   const { data: notas } = await supabase
     .from("notas_fiscais")
@@ -38,6 +38,7 @@ export default async function NotasPage() {
             </>
           }
         />
+        <EmpresaAtualBar nome={atual.razao_social} mostrarTrocar={lista.length > 1} />
 
         <form
           method="get"

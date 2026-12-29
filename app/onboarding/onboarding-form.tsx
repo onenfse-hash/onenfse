@@ -35,6 +35,7 @@ export function OnboardingForm({ prestadorExistente }: Props) {
   const [etapa, setEtapa] = useState<"empresa" | "certificado">(
     prestadorExistente ? "certificado" : "empresa",
   );
+  const [prestadorId, setPrestadorId] = useState(prestadorExistente?.id ?? "");
   const [erro, setErro] = useState<string | null>(null);
   const [carregando, setCarregando] = useState(false);
 
@@ -61,11 +62,12 @@ export function OnboardingForm({ prestadorExistente }: Props) {
       }),
     });
     setCarregando(false);
+    const data = await res.json().catch(() => ({}));
     if (!res.ok) {
-      const data = await res.json().catch(() => ({}));
       setErro(data.erro ?? "Falha ao cadastrar a empresa.");
       return;
     }
+    setPrestadorId(data.id);
     setEtapa("certificado");
   }
 
@@ -80,13 +82,27 @@ export function OnboardingForm({ prestadorExistente }: Props) {
     const formData = new FormData();
     formData.append("arquivo", arquivo);
     formData.append("senha", senhaCertificado);
+    if (prestadorId) formData.append("prestadorId", prestadorId);
     const res = await fetch("/api/certificado/upload", { method: "POST", body: formData });
-    setCarregando(false);
     if (!res.ok) {
+      setCarregando(false);
       const data = await res.json().catch(() => ({}));
       setErro(data.erro ?? "Falha ao enviar o certificado.");
       return;
     }
+
+    // Marca essa empresa (recém-criada ou recém-entrada) como a atual - sem
+    // isso, quem já tem outra(s) empresa(s) cairia numa tela de escolha logo
+    // depois de acabar de cadastrar.
+    if (prestadorId) {
+      await fetch("/api/prestador-atual", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ prestadorId }),
+      });
+    }
+
+    setCarregando(false);
     router.push("/emitir");
     router.refresh();
   }
@@ -96,7 +112,7 @@ export function OnboardingForm({ prestadorExistente }: Props) {
       <PageShell>
         <Card>
           <StepLabel passo={1} />
-          <h1 className="text-lg font-semibold tracking-tight text-slate-900">Cadastro da empresa</h1>
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900">Cadastro da empresa</h1>
           <p className="mt-2 mb-6 text-sm text-slate-500">
             Feito uma única vez. Outros dados (inscrição municipal, código de serviço, alíquota)
             ficam em Configurações e podem ser preenchidos depois.
@@ -144,7 +160,7 @@ export function OnboardingForm({ prestadorExistente }: Props) {
     <PageShell>
       <Card>
         <StepLabel passo={2} />
-        <h1 className="text-lg font-semibold tracking-tight text-slate-900">Certificado digital A1</h1>
+        <h1 className="text-2xl font-bold tracking-tight text-slate-900">Certificado digital A1</h1>
         <p className="mt-2 mb-6 text-sm text-slate-500">
           Enviado uma única vez. A senha não é armazenada — só é usada agora, para extrair a chave e
           o certificado.

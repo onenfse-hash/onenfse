@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { resolverPrestadorAtual } from "@/lib/prestador-atual";
 import { createClient } from "@/lib/supabase/server";
 
 // RLS: acesso controlado via prestador_membros (ver migração 0006).
@@ -52,18 +53,18 @@ export async function GET() {
     return erro("Não autenticado.", 401);
   }
 
-  const { data: prestador, error: prestadorError } = await supabase
-    .from("prestadores")
-    .select("id")
-    .maybeSingle();
-  if (prestadorError || !prestador) {
+  const { lista, atual } = await resolverPrestadorAtual(supabase);
+  if (lista.length === 0) {
     return erro("Prestador não encontrado para este usuário.", 404);
+  }
+  if (!atual) {
+    return erro("Selecione uma empresa em /empresas.", 409);
   }
 
   const { data: servicos, error: servicosError } = await supabase
     .from("servicos_padrao")
     .select("*")
-    .eq("prestador_id", prestador.id)
+    .eq("prestador_id", atual.id)
     .order("nome");
   if (servicosError) {
     return erro(servicosError.message, 500);
@@ -97,18 +98,18 @@ export async function POST(request: Request) {
     return erro(erroFormato, 400);
   }
 
-  const { data: prestador, error: prestadorError } = await supabase
-    .from("prestadores")
-    .select("id")
-    .maybeSingle();
-  if (prestadorError || !prestador) {
+  const { lista, atual } = await resolverPrestadorAtual(supabase);
+  if (lista.length === 0) {
     return erro("Prestador não encontrado para este usuário.", 404);
+  }
+  if (!atual) {
+    return erro("Selecione uma empresa em /empresas.", 409);
   }
 
   const { data, error: insertError } = await supabase
     .from("servicos_padrao")
     .insert({
-      prestador_id: prestador.id,
+      prestador_id: atual.id,
       nome: body.nome,
       codigo_tributacao_nacional: body.codigoTributacaoNacional,
       codigo_tributacao_municipal: body.codigoTributacaoMunicipal || null,

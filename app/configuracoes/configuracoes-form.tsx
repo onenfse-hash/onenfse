@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { LogoutButton } from "@/app/logout-button";
-import { Alert, Button, Card, Field, Input, NavLink, PageHeader, PageShell, Select } from "@/app/ui";
+import { Alert, Button, Card, EmpresaAtualBar, Field, Input, NavLink, PageHeader, PageShell, Select } from "@/app/ui";
 
 const REGIMES = [
   { value: "simples_nacional_mei", label: "Simples Nacional — MEI" },
@@ -19,6 +19,8 @@ const REG_AP_TRIB_SN = [
 ];
 
 interface Props {
+  readonly nomeEmpresa: string;
+  readonly mostrarTrocarEmpresa: boolean;
   readonly inscricaoMunicipal: string;
   readonly regimeTributario: string;
   readonly aliquotaIssPadrao: string;
@@ -106,6 +108,7 @@ export function ConfiguracoesForm(props: Props) {
             </>
           }
         />
+        <EmpresaAtualBar nome={props.nomeEmpresa} mostrarTrocar={props.mostrarTrocarEmpresa} />
         <p className="mb-5 text-sm text-slate-500">Esses dados podem ser alterados quando quiser.</p>
 
         <NavLink href="/configuracoes/servicos">

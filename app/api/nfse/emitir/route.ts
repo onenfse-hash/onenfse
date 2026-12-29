@@ -12,6 +12,7 @@ import {
 } from "@/lib/nfse/sefin-client";
 import { signDpsXml } from "@/lib/nfse/sign";
 import type { TribFederal } from "@/lib/nfse/types";
+import { resolverPrestadorAtual } from "@/lib/prestador-atual";
 import { createClient } from "@/lib/supabase/server";
 import { pgByteaToBuffer } from "@/lib/supabase/bytea";
 
@@ -67,9 +68,18 @@ export async function POST(request: Request) {
     return erro("Não autenticado.", 401);
   }
 
+  const { lista, atual } = await resolverPrestadorAtual(supabase);
+  if (lista.length === 0) {
+    return erro("Prestador não encontrado para este usuário.", 404);
+  }
+  if (!atual) {
+    return erro("Selecione uma empresa em /empresas antes de emitir.", 409);
+  }
+
   const { data: prestador, error: prestadorError } = await supabase
     .from("prestadores")
     .select("*")
+    .eq("id", atual.id)
     .single();
   if (prestadorError || !prestador) {
     return erro("Prestador não encontrado para este usuário.", 404);

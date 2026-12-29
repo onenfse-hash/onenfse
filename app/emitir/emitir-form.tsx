@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { LogoutButton } from "@/app/logout-button";
-import { Alert, Button, Card, Field, Input, NavLink, PageHeader, PageShell, Select } from "@/app/ui";
+import { Alert, Button, Card, EmpresaAtualBar, Field, Input, NavLink, PageHeader, PageShell, Select } from "@/app/ui";
 
 interface Tomador {
   readonly id: string;
@@ -24,9 +24,11 @@ interface ServicoPadrao {
 interface Props {
   readonly tomadores: readonly Tomador[];
   readonly servicos: readonly ServicoPadrao[];
+  readonly nomeEmpresa: string;
+  readonly mostrarTrocarEmpresa: boolean;
 }
 
-export function EmitirForm({ tomadores, servicos }: Props) {
+export function EmitirForm({ tomadores, servicos, nomeEmpresa, mostrarTrocarEmpresa }: Props) {
   const [tomadorId, setTomadorId] = useState(tomadores[0]?.id ?? "");
   const [usarNovoTomador, setUsarNovoTomador] = useState(tomadores.length === 0);
   const [novoTomadorDoc, setNovoTomadorDoc] = useState("");
@@ -104,7 +106,7 @@ export function EmitirForm({ tomadores, servicos }: Props) {
                 />
               </svg>
             </div>
-            <h1 className="text-lg font-semibold tracking-tight text-slate-900">NFS-e emitida!</h1>
+            <h1 className="text-2xl font-bold tracking-tight text-slate-900">NFS-e emitida!</h1>
             <p className="break-all text-sm text-slate-500">{chaveAcesso}</p>
             {notaId ? (
               <a
@@ -158,6 +160,7 @@ export function EmitirForm({ tomadores, servicos }: Props) {
             </>
           }
         />
+        <EmpresaAtualBar nome={nomeEmpresa} mostrarTrocar={mostrarTrocarEmpresa} />
 
         <div className="flex flex-col gap-6">
           <section className="flex flex-col gap-3">

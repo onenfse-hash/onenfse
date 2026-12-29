@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { encryptCertificadoPem, parsePfx } from "@/lib/crypto/certificado";
+import { resolverPrestadorAtual } from "@/lib/prestador-atual";
 import { bufferToPgBytea } from "@/lib/supabase/bytea";
 import { createClient } from "@/lib/supabase/server";
 
@@ -29,22 +30,38 @@ export async function POST(request: Request) {
     return erro("Não autenticado.", 401);
   }
 
+  let formData: FormData;
+  try {
+    formData = await request.formData();
+  } catch {
+    return erro("Corpo da requisição deve ser multipart/form-data.", 400);
+  }
+
+  // O onboarding manda o prestadorId explicitamente (a empresa recém-criada
+  // pode não ser a "empresa atual" do cookie ainda, principalmente quem já
+  // tem outra(s) empresa(s) - ex: contador cadastrando mais um cliente).
+  const prestadorIdForm = formData.get("prestadorId");
+  let prestadorId: string;
+  if (typeof prestadorIdForm === "string" && prestadorIdForm) {
+    prestadorId = prestadorIdForm;
+  } else {
+    const { atual } = await resolverPrestadorAtual(supabase);
+    if (!atual) {
+      return erro("Selecione a empresa antes de enviar o certificado.", 409);
+    }
+    prestadorId = atual.id;
+  }
+
   const { data: prestador, error: prestadorError } = await supabase
     .from("prestadores")
     .select("id")
+    .eq("id", prestadorId)
     .single();
   if (prestadorError || !prestador) {
     return erro(
       "Prestador não encontrado para este usuário - cadastre a empresa antes de enviar o certificado.",
       404,
     );
-  }
-
-  let formData: FormData;
-  try {
-    formData = await request.formData();
-  } catch {
-    return erro("Corpo da requisição deve ser multipart/form-data.", 400);
   }
 
   const arquivo = formData.get("arquivo");

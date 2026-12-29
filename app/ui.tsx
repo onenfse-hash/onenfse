@@ -11,7 +11,7 @@ export function PageShell({ children, wide = false }: { readonly children: React
 
 export function Card({ children }: { readonly children: ReactNode }) {
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm shadow-slate-200/60 sm:p-8">
+    <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-md shadow-slate-200/50 sm:p-9">
       {children}
     </div>
   );
@@ -25,9 +25,30 @@ export function PageHeader({
   readonly nav?: ReactNode;
 }) {
   return (
-    <div className="mb-6 flex items-center justify-between gap-4">
-      <h1 className="text-lg font-semibold tracking-tight text-slate-900">{title}</h1>
+    <div className="mb-7 flex items-center justify-between gap-4">
+      <h1 className="text-2xl font-bold tracking-tight text-slate-900">{title}</h1>
       {nav ? <div className="flex items-center gap-4">{nav}</div> : null}
+    </div>
+  );
+}
+
+export function EmpresaAtualBar({
+  nome,
+  mostrarTrocar = false,
+}: {
+  readonly nome: string;
+  readonly mostrarTrocar?: boolean;
+}) {
+  return (
+    <div className="mb-6 flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm">
+      <span className="truncate text-slate-600">
+        <span className="text-slate-400">Empresa:</span> <span className="font-semibold text-slate-900">{nome}</span>
+      </span>
+      {mostrarTrocar ? (
+        <Link href="/empresas" className="shrink-0 font-semibold text-indigo-600 hover:text-indigo-700">
+          Trocar
+        </Link>
+      ) : null}
     </div>
   );
 }
@@ -80,9 +101,9 @@ type ButtonVariant = "primary" | "secondary" | "danger" | "ghost";
 
 const variantClass: Record<ButtonVariant, string> = {
   primary:
-    "bg-indigo-600 text-white hover:bg-indigo-500 disabled:hover:bg-indigo-600 shadow-sm shadow-indigo-200",
+    "bg-indigo-600 text-white hover:bg-indigo-500 hover:shadow-md disabled:hover:bg-indigo-600 disabled:hover:shadow-sm shadow-sm shadow-indigo-200",
   secondary:
-    "border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 disabled:hover:bg-white",
+    "border border-slate-300 bg-white text-slate-700 hover:border-slate-400 hover:bg-slate-50 disabled:hover:bg-white",
   danger: "bg-red-600 text-white hover:bg-red-500 disabled:hover:bg-red-600",
   ghost: "text-slate-500 hover:text-slate-900 disabled:hover:text-slate-500",
 };
@@ -95,7 +116,7 @@ export function Button({
   const base =
     variant === "ghost"
       ? "text-sm font-medium transition disabled:opacity-50"
-      : "inline-flex items-center justify-center rounded-lg px-4 py-2.5 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-50";
+      : "inline-flex items-center justify-center rounded-lg px-4 py-2.5 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50";
   return <button className={`${base} ${variantClass[variant]} ${className ?? ""}`} {...rest} />;
 }
 

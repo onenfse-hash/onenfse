@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { resolverPrestadorAtual } from "@/lib/prestador-atual";
 import { createClient } from "@/lib/supabase/server";
 
 export const runtime = "nodejs";
@@ -34,13 +35,14 @@ export async function GET(request: Request) {
     return erro("Não autenticado.", 401);
   }
 
-  const { data: prestador, error: prestadorError } = await supabase
-    .from("prestadores")
-    .select("id")
-    .maybeSingle();
-  if (prestadorError || !prestador) {
+  const { lista, atual } = await resolverPrestadorAtual(supabase);
+  if (lista.length === 0) {
     return erro("Prestador não encontrado para este usuário.", 404);
   }
+  if (!atual) {
+    return erro("Selecione uma empresa em /empresas antes de exportar.", 409);
+  }
+  const prestador = { id: atual.id };
 
   const url = new URL(request.url);
   const inicio = url.searchParams.get("inicio");

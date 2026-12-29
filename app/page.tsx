@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { resolverPrestadorAtual } from "@/lib/prestador-atual";
 import { createClient } from "@/lib/supabase/server";
 
 export default async function HomePage() {
@@ -9,12 +10,17 @@ export default async function HomePage() {
 
   if (!user) redirect("/login");
 
+  const { lista, atual } = await resolverPrestadorAtual(supabase);
+  if (lista.length === 0) redirect("/onboarding");
+  if (!atual) redirect("/empresas");
+
   const { data: prestador } = await supabase
     .from("prestadores")
-    .select("id, certificado_pem_criptografado")
-    .maybeSingle();
+    .select("certificado_pem_criptografado")
+    .eq("id", atual.id)
+    .single();
 
-  if (!prestador || !prestador.certificado_pem_criptografado) {
+  if (!prestador?.certificado_pem_criptografado) {
     redirect("/onboarding");
   }
 

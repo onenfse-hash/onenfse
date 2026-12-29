@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { resolverPrestadorAtual } from "@/lib/prestador-atual";
 import { createClient } from "@/lib/supabase/server";
 import { EmitirForm } from "./emitir-form";
 
@@ -9,10 +10,15 @@ export default async function EmitirPage() {
   } = await supabase.auth.getUser();
   if (!user) redirect("/login");
 
+  const { lista, atual } = await resolverPrestadorAtual(supabase);
+  if (lista.length === 0) redirect("/onboarding");
+  if (!atual) redirect("/empresas");
+
   const { data: prestador } = await supabase
     .from("prestadores")
     .select("id, certificado_pem_criptografado")
-    .maybeSingle();
+    .eq("id", atual.id)
+    .single();
 
   if (!prestador || !prestador.certificado_pem_criptografado) {
     redirect("/onboarding");
@@ -32,6 +38,8 @@ export default async function EmitirPage() {
 
   return (
     <EmitirForm
+      nomeEmpresa={atual.razao_social}
+      mostrarTrocarEmpresa={lista.length > 1}
       tomadores={tomadores ?? []}
       servicos={(servicos ?? []).map((s) => ({
         id: s.id,

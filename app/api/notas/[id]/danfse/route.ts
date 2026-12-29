@@ -22,24 +22,24 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
     return erro("Não autenticado.", 401);
   }
 
-  const { data: prestador, error: prestadorError } = await supabase
-    .from("prestadores")
-    .select("id, razao_social, cnpj, inscricao_municipal, ambiente")
-    .single();
-  if (prestadorError || !prestador) {
-    return erro("Prestador não encontrado.", 404);
-  }
-
-  // RLS já restringe a nota ao prestador do usuário autenticado, mas
-  // filtramos explicitamente por prestador_id também (defesa em profundidade).
+  // RLS já restringe a nota às empresas das quais o usuário é membro - não
+  // depende de qual empresa está "atual" no cookie.
   const { data: nota, error: notaError } = await supabase
     .from("notas_fiscais")
-    .select("chave_acesso, status, valor_servico, descricao_servico, codigo_tributacao_nacional, xml_nfse, created_at, tomador_id")
+    .select("prestador_id, chave_acesso, status, valor_servico, descricao_servico, codigo_tributacao_nacional, xml_nfse, created_at, tomador_id")
     .eq("id", id)
-    .eq("prestador_id", prestador.id)
     .single();
   if (notaError || !nota) {
     return erro("Nota não encontrada.", 404);
+  }
+
+  const { data: prestador, error: prestadorError } = await supabase
+    .from("prestadores")
+    .select("id, razao_social, cnpj, inscricao_municipal, ambiente")
+    .eq("id", nota.prestador_id)
+    .single();
+  if (prestadorError || !prestador) {
+    return erro("Prestador não encontrado.", 404);
   }
   if (nota.status !== "autorizada" || !nota.chave_acesso) {
     return erro("Esta nota ainda não foi autorizada - sem DANFSe disponível.", 400);

@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { resolverPrestadorAtual } from "@/lib/prestador-atual";
 import { createClient } from "@/lib/supabase/server";
 import { ServicosPadraoForm } from "./servicos-padrao-form";
 
@@ -9,17 +10,20 @@ export default async function ServicosPadraoPage() {
   } = await supabase.auth.getUser();
   if (!user) redirect("/login");
 
-  const { data: prestador } = await supabase.from("prestadores").select("id").maybeSingle();
-  if (!prestador) redirect("/onboarding");
+  const { lista, atual } = await resolverPrestadorAtual(supabase);
+  if (lista.length === 0) redirect("/onboarding");
+  if (!atual) redirect("/empresas");
 
   const { data: servicos } = await supabase
     .from("servicos_padrao")
     .select("*")
-    .eq("prestador_id", prestador.id)
+    .eq("prestador_id", atual.id)
     .order("nome");
 
   return (
     <ServicosPadraoForm
+      nomeEmpresa={atual.razao_social}
+      mostrarTrocarEmpresa={lista.length > 1}
       servicosIniciais={(servicos ?? []).map((s) => ({
         id: s.id,
         nome: s.nome,

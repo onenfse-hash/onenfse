@@ -29,22 +29,24 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     return erro("Não autenticado.", 401);
   }
 
-  const { data: prestador, error: prestadorError } = await supabase
-    .from("prestadores")
-    .select("id, ambiente, certificado_pem_criptografado, certificado_iv, certificado_auth_tag")
-    .maybeSingle();
-  if (prestadorError || !prestador || !prestador.certificado_pem_criptografado) {
-    return erro("Prestador ou certificado não encontrado.", 404);
-  }
-
+  // RLS já restringe a nota às empresas das quais o usuário é membro - não
+  // depende de qual empresa está "atual" no cookie.
   const { data: nota, error: notaError } = await supabase
     .from("notas_fiscais")
-    .select("status, xml_dps")
+    .select("prestador_id, status, xml_dps")
     .eq("id", id)
-    .eq("prestador_id", prestador.id)
     .single();
   if (notaError || !nota) {
     return erro("Nota não encontrada.", 404);
+  }
+
+  const { data: prestador, error: prestadorError } = await supabase
+    .from("prestadores")
+    .select("id, ambiente, certificado_pem_criptografado, certificado_iv, certificado_auth_tag")
+    .eq("id", nota.prestador_id)
+    .single();
+  if (prestadorError || !prestador || !prestador.certificado_pem_criptografado) {
+    return erro("Prestador ou certificado não encontrado.", 404);
   }
   if (nota.status !== "enviando") {
     return erro("Essa nota não está com status \"enviando\" - nada para reconciliar.", 400);

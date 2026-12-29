@@ -52,22 +52,25 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     return erro("Não autenticado.", 401);
   }
 
-  const { data: prestador, error: prestadorError } = await supabase
-    .from("prestadores")
-    .select("id, cnpj, ambiente, certificado_pem_criptografado, certificado_iv, certificado_auth_tag")
-    .single();
-  if (prestadorError || !prestador || !prestador.certificado_pem_criptografado) {
-    return erro("Prestador ou certificado não encontrado.", 404);
-  }
-
+  // Busca a nota primeiro (RLS já restringe a empresas das quais o usuário é
+  // membro) - não depende de qual empresa está "atual" no cookie, já que a
+  // nota em si só pode pertencer a uma.
   const { data: nota, error: notaError } = await supabase
     .from("notas_fiscais")
-    .select("chave_acesso, status")
+    .select("prestador_id, chave_acesso, status")
     .eq("id", id)
-    .eq("prestador_id", prestador.id)
     .single();
   if (notaError || !nota) {
     return erro("Nota não encontrada.", 404);
+  }
+
+  const { data: prestador, error: prestadorError } = await supabase
+    .from("prestadores")
+    .select("id, cnpj, ambiente, certificado_pem_criptografado, certificado_iv, certificado_auth_tag")
+    .eq("id", nota.prestador_id)
+    .single();
+  if (prestadorError || !prestador || !prestador.certificado_pem_criptografado) {
+    return erro("Prestador ou certificado não encontrado.", 404);
   }
   if (nota.status !== "autorizada" || !nota.chave_acesso) {
     return erro("Só é possível cancelar uma nota autorizada.", 400);
