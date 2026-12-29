@@ -35,7 +35,7 @@ export function PageHeader({
 export function EmpresaAtualBar({ nome }: { readonly nome: string }) {
   return (
     <div className="mb-6 flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm">
-      <span className="truncate text-slate-600">
+      <span className="min-w-0 text-slate-600">
         <span className="text-slate-400">Empresa:</span> <span className="font-semibold text-slate-900">{nome}</span>
       </span>
       <Link href="/empresas" className="shrink-0 font-semibold text-indigo-600 hover:text-indigo-700">
