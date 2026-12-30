@@ -2,9 +2,12 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { Alert, Button, Card, Field, Input, PageShell } from "@/app/ui";
+import { Turnstile, type TurnstileHandle } from "@/app/turnstile";
+
+const TURNSTILE_SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
 
 export default function SignupPage() {
   const router = useRouter();
@@ -14,6 +17,8 @@ export default function SignupPage() {
   const [erro, setErro] = useState<string | null>(null);
   const [carregando, setCarregando] = useState(false);
   const [aguardandoConfirmacao, setAguardandoConfirmacao] = useState(false);
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null);
+  const turnstileRef = useRef<TurnstileHandle>(null);
 
   async function cadastrar(e: FormEvent) {
     e.preventDefault();
@@ -30,11 +35,16 @@ export default function SignupPage() {
 
     setCarregando(true);
     const supabase = createClient();
-    const { data, error } = await supabase.auth.signUp({ email, password: senha });
+    const { data, error } = await supabase.auth.signUp({
+      email,
+      password: senha,
+      options: captchaToken ? { captchaToken } : undefined,
+    });
     setCarregando(false);
 
     if (error) {
       setErro(error.message);
+      turnstileRef.current?.reset();
       return;
     }
 
@@ -105,8 +115,11 @@ export default function SignupPage() {
               required
             />
           </Field>
+          {TURNSTILE_SITE_KEY ? (
+            <Turnstile ref={turnstileRef} siteKey={TURNSTILE_SITE_KEY} onVerify={setCaptchaToken} />
+          ) : null}
           {erro && <Alert tone="error">{erro}</Alert>}
-          <Button type="submit" disabled={carregando}>
+          <Button type="submit" disabled={carregando || (!!TURNSTILE_SITE_KEY && !captchaToken)}>
             {carregando ? "Criando conta..." : "Criar conta"}
           </Button>
         </form>

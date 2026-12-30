@@ -2,9 +2,12 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { Alert, Button, Card, Field, Input, PageShell } from "@/app/ui";
+import { Turnstile, type TurnstileHandle } from "@/app/turnstile";
+
+const TURNSTILE_SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
 
 export default function LoginPage() {
   const router = useRouter();
@@ -12,16 +15,23 @@ export default function LoginPage() {
   const [senha, setSenha] = useState("");
   const [erro, setErro] = useState<string | null>(null);
   const [carregando, setCarregando] = useState(false);
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null);
+  const turnstileRef = useRef<TurnstileHandle>(null);
 
   async function entrar(e: FormEvent) {
     e.preventDefault();
     setErro(null);
     setCarregando(true);
     const supabase = createClient();
-    const { error } = await supabase.auth.signInWithPassword({ email, password: senha });
+    const { error } = await supabase.auth.signInWithPassword({
+      email,
+      password: senha,
+      options: captchaToken ? { captchaToken } : undefined,
+    });
     setCarregando(false);
     if (error) {
       setErro(error.message);
+      turnstileRef.current?.reset();
       return;
     }
     router.push("/");
@@ -54,14 +64,23 @@ export default function LoginPage() {
               required
             />
           </Field>
+          {TURNSTILE_SITE_KEY ? (
+            <Turnstile ref={turnstileRef} siteKey={TURNSTILE_SITE_KEY} onVerify={setCaptchaToken} />
+          ) : null}
           {erro && <Alert tone="error">{erro}</Alert>}
-          <Button type="submit" disabled={carregando}>
+          <Button type="submit" disabled={carregando || (!!TURNSTILE_SITE_KEY && !captchaToken)}>
             {carregando ? "Entrando..." : "Entrar"}
           </Button>
         </form>
         <Link
+          href="/esqueci-senha"
+          className="mt-4 block text-center text-sm font-medium text-slate-500 hover:text-slate-700"
+        >
+          Esqueci minha senha
+        </Link>
+        <Link
           href="/signup"
-          className="mt-5 block text-center text-sm font-medium text-indigo-600 hover:text-indigo-700"
+          className="mt-3 block text-center text-sm font-medium text-indigo-600 hover:text-indigo-700"
         >
           Não tem conta? Criar conta
         </Link>
